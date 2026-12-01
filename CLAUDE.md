@@ -1,0 +1,37 @@
+# part – Plotter Art
+
+Projekt rund um Plotter Art: Linienbilder, die mit einem Stift auf Papier geplottet werden.
+
+## Ansätze
+
+- **Generativ / algorithmisch** – Bilder aus Code (z. B. Noise-Felder, Flow Fields, Geometrie, L-Systeme, Truchet-Kacheln).
+- **Konvertiert aus Fotos** – Rasterbilder in plotbare Linien umwandeln (z. B. Hatching, Stippling/TSP-Art, Konturlinien, Squiggle-/Wellenlinien).
+- **Punktgrafiken / Siebdruck-Optik** – Bilder aus Punkten, z. B. Halbton-Raster (Halftone) mit gedrehtem Raster pro Farbe wie beim Siebdruck, oder Stippling.
+- Weitere Ansätze (Typografie, Daten-Visualisierung, Mischformen) sind ausdrücklich erwünscht.
+
+## Hardware: Cricut Maker 4
+
+- Gesteuert ausschließlich über **Cricut Design Space** (kein direktes G-Code/HPGL-Streaming).
+- Workflow: Code erzeugt **SVG** → Import in Design Space → Ebenen-Operation auf **„Pen“/„Draw“** stellen → plotten.
+- Zeichenfläche: ca. 11,5" × 11,5" (≈ 29 × 29 cm) auf der 12×12-Matte, ca. 11,5" × 23,5" auf der 12×24-Matte.
+- Stifte: Cricut-Pens (verschiedene Strichstärken) oder Fremdstifte über Adapter.
+
+## Konsequenzen für den Output
+
+- **Nur Linien zählen.** Der Stift fährt die Pfade ab; Füllungen werden nicht gezeichnet. Flächen müssen als Schraffur o. ä. aus Linien aufgebaut werden.
+- **SVG immer mit expliziten physischen Einheiten** (`width="…mm" height="…mm"` + passende `viewBox`), damit die Größe in Design Space stimmt.
+- **Mehrfarbig = mehrere Ebenen/Gruppen**, je Stiftfarbe eine eigene Gruppe/Farbe, damit Design Space sie als getrennte Pen-Ebenen behandelt (Stiftwechsel dazwischen).
+- **Pfadanzahl im Blick behalten** – sehr viele Einzelpfade machen Design Space langsam. Wo möglich, Liniensegmente zu längeren Polylines zusammenfassen und Duplikate/Mini-Segmente entfernen.
+- Design Space bestimmt die Fahrreihenfolge selbst; Pfad-Optimierung im Code hilft daher v. a. bei der Pfadanzahl, nicht zwingend bei der Plotzeit.
+- **Punkte:** Ein Pfad ohne Länge wird wahrscheinlich nicht gezeichnet. Ein Punkt wird daher als winziger Kreis oder kurzer Strich angelegt. Für unterschiedlich große Punkte (Halbton) füllt man größere Punkte mit konzentrischen Kreisen oder einer Spirale. Der kleinste Punkt entspricht etwa der Strichstärke des Stifts. Punktbilder haben schnell sehr viele Pfade (siehe oben), deshalb Rasterweite und Bildgröße bewusst wählen.
+- Vor dem Export prüfen: keine Linien außerhalb des Zeichenbereichs, sinnvoller Rand für die Matte.
+
+## Struktur
+
+- `p5js/` – Sketches mit p5.js, **ein Unterordner pro Bild** (`index.html` + `sketch.js`). `p5js/index.html` verlinkt alle Sketches; neue Sketches dort eintragen.
+- `p5js/_lib/plot.js` – gemeinsame Basis für alle Sketches:
+  - Alle Koordinaten in **mm**. Geometrie wird als Polylines pro Ebene gesammelt (`plot.layer(name, farbe)` = ein Stift).
+  - Primitive: `polyline`, `line`, `arc`, `circle`, `dot` (gefüllter Punkt als Spirale).
+  - Alles wird automatisch auf den Rand (`margin`) zugeschnitten.
+  - `plotSketch({ name, width, height, margin, penWidth, generate(plot) })` verdrahtet p5 (global mode): Zufalls-Seed über `random()`/`noise()`, Taste `r` = neuer Seed, `s` = SVG-Export (mm-Einheiten, eine `<g>` pro Ebene), `?seed=…` in der URL reproduziert ein Bild.
+- p5.js kommt vom CDN (cdnjs, Version 1.9.4). Sketches lassen sich direkt per Doppelklick auf `index.html` öffnen, kein Server nötig.
