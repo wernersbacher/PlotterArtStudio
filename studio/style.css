@@ -114,7 +114,7 @@ a { color: var(--accent-deep); text-underline-offset: 3px; }
 .mode-icon { display: inline-grid; place-items: center; flex: 0 0 18px; width: 18px; font: 19px/1 "Segoe UI Symbol", sans-serif; }
 .tool-icon { display: block; flex: 0 0 17px; text-align: center; font: 15px/1 "Segoe UI Symbol", sans-serif; color: var(--muted); }
 .tools a[aria-current] .tool-icon { color: var(--accent-deep); }
-.tool-thumb { width: 25px; aspect-ratio: 210 / 297; background: #f0e5cf; border: 1px solid #e4d7c2; }
+.tool-thumb { width: 25px; aspect-ratio: auto 210 / 297; background: #f0e5cf; border: 1px solid #e4d7c2; }
 
 .document {
   display: grid;
@@ -260,7 +260,10 @@ a { color: var(--accent-deep); text-underline-offset: 3px; }
 .plot-stats dd { margin: 0; font-family: var(--mono); text-align: right; }
 .plot-colors, .sources { display: grid; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 12px; }
 .plot-colors:empty { display: none; }
-.plot-colors li { display: flex; align-items: center; gap: 6px; }
+.plot-colors li, .layer-order-row { display: flex; align-items: center; gap: 6px; }
+.layer-order { display: grid; gap: 5px; margin: 8px 0 0; padding-left: 21px; font-size: 12px; }
+.layer-order li::marker { color: var(--muted); font-variant-numeric: tabular-nums; }
+.layer-order-row button { flex: 0 0 27px; min-height: 27px; padding: 0; line-height: 1; }
 .ink-swatch { display: block; flex: 0 0 9px; height: 9px; border-radius: 50%; border: 1px solid #0002; }
 .ink-length { margin-left: auto; font-family: var(--mono); color: var(--muted); }
 

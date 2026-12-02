@@ -14,11 +14,6 @@ const penSelect = document.querySelector('#pen');
 const penWidth = document.querySelector('#pen-width');
 const plotNumber = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
 
-for (const [id, [width, height, label]] of Object.entries(PAPER)) {
-  formatSelect.add(new Option(`${label} (${width} × ${height} mm)`, id));
-}
-formatSelect.add(new Option('Freie Größe', 'frei'));
-formatSelect.value = 'a4';
 for (const [id, label] of STIFTE) penSelect.add(new Option(label, id));
 penSelect.value = 'cricut-f';
 
@@ -34,7 +29,7 @@ const buttons = posters.map((poster) => {
   button.className = 'motif';
   thumbnail.src = `svg/${poster.file}.svg`;
   thumbnail.width = 39;
-  thumbnail.height = 55;
+  thumbnail.height = poster.orientation === 'quer' ? 28 : 55;
   thumbnail.alt = '';
   copy.className = 'motif-text';
   title.className = 'motif-title';
@@ -63,6 +58,10 @@ function readSize(input, precision = 1) {
   return rounded;
 }
 
+function orientedSize([width, height, label], poster) {
+  return poster.orientation === 'quer' ? [height, width, label] : [width, height, label];
+}
+
 function renderPoster() {
   const poster = posters[selected];
   const count = Number(inkOptions.querySelector('input:checked').value);
@@ -72,12 +71,14 @@ function renderPoster() {
   document.querySelector('#custom-format').hidden = !customFormat;
   document.querySelector('#custom-pen').hidden = !customPen;
   const longSide = customFormat ? readSize(formatSize) : 0;
-  const [width, height, name] = customFormat ? [Math.round(longSide * 210 / 297), longSide, 'Freie Größe'] : PAPER[formatId];
+  const preset = customFormat ? [Math.round(longSide * 210 / 297), longSide, 'Freie Größe'] : PAPER[formatId];
+  const [width, height, name] = orientedSize(preset, poster);
   const nib = customPen ? readSize(penWidth, 100) : STIFTE.find(([id]) => id === penSelect.value)[2];
   const { svg, scale } = svgForPlot(svgFiles[poster.file], width, height, nib, count);
 
   if (posterUrl) URL.revokeObjectURL(posterUrl);
   posterUrl = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  paper.dataset.orientation = width > height ? 'quer' : 'hoch';
   paper.style.aspectRatio = `${width} / ${height}`;
   preview.width = width;
   preview.height = height;
@@ -92,6 +93,12 @@ function renderPoster() {
 function showPoster() {
   selected = Math.max(0, posters.findIndex((poster) => `#${poster.file}` === location.hash));
   const poster = posters[selected];
+  const formatId = formatSelect.value || 'a4';
+  formatSelect.replaceChildren(...Object.entries(PAPER).map(([id, preset]) => {
+    const [width, height, label] = orientedSize(preset, poster);
+    return new Option(`${label} (${width} × ${height} mm)`, id);
+  }), new Option('Freie Größe', 'frei'));
+  formatSelect.value = formatId;
   preview.alt = `${poster.title} · ${poster.alt}`;
   caption.textContent = poster.caption;
   sources.replaceChildren(...poster.sources.map(([label, url]) => {

@@ -27,6 +27,15 @@ const posters = [
     alt: 'Grand-Prix-Strecke seit 2002 mit sechs benannten Kurven',
     sources: [['Grand-Prix-Layout · Firkin', 'https://commons.wikimedia.org/wiki/File:F1_circuits_2014-2018_-_Hockenheimring_(version_2).svg']],
   },
+  {
+    file: 'golf-variant', title: 'Golf IV Variant', kind: 'Fahrzeugzeichnung', orientation: 'quer',
+    caption: 'Volkswagen Golf IV Variant · Typ 1J, 2000',
+    alt: 'Seitenansicht des Golf IV Variant mit Maßlinien und technischen Daten',
+    sources: [
+      ['Seitenansicht · Outlines', 'https://getoutlines.com/blueprints/car/volkswagen/volkswagen-golf-variant-2000.gif'],
+      ['Fahrzeugdaten · Volkswagen', 'https://www.volkswagen-newsroom.com/de/fahrzeugdaten-golf-4-variant-steckbrief-19523'],
+    ],
+  },
 ];
 
 function prepareGeometry(node, mmPerUnit, nib, rowStride = 1) {

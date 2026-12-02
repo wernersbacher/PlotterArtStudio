@@ -31,11 +31,19 @@
   const pageDefaults = { format: 'a4', orientation: 'hoch', width: 210, height: 297, margin: 12, pen: 'cricut-f', nib: 0.4 };
   const pageKey = 'plotter-studio-page';
   const query = new URLSearchParams(location.search);
+  const posterOrientations = new Map(posters.filter((poster) => poster.orientation).flatMap(({ file }) => {
+    const orientation = query.get(`${file}.orientation`);
+    return ['hoch', 'quer'].includes(orientation) ? [[file, orientation]] : [];
+  }));
   const sections = [VOR, COLOR_OUTPUT, ...STILE, ...generative.filter(({ params }) => params)];
   const styleState = Object.fromEntries(sections.map(({ id, params }) => [id, Object.fromEntries(params.map((def) => {
     const raw = query.get(`${id}.${def.key}`);
     return [def.key, raw === null ? def.value : parseValue(def, raw)];
   }))]));
+  const photoLayerOrders = new Map(STILE.flatMap(({ id }) => {
+    const order = query.get(`${id}.order`);
+    return order ? [[id, order.split(',')]] : [];
+  }));
   const styleControls = createParameterControls(styleState, writeUrl, 250);
   const lastTool = Object.fromEntries(Object.entries(modes).map(([id, mode]) => [id, mode.items[0].id]));
   const seeds = Object.fromEntries(generative.filter(({ usesSeed }) => usesSeed !== false)
@@ -89,10 +97,10 @@
     }
   }
 
-  function getPage() {
+  function getPage(orientation) {
     const preset = PAPER[pageState.format];
     let [width, height] = preset || [pageState.width, pageState.height];
-    if (preset && pageState.orientation === 'quer') [width, height] = [height, width];
+    if (preset && orientation === 'quer') [width, height] = [height, width];
     const nib = STIFTE.find(([id]) => id === pageState.pen)[2] ?? pageState.nib;
     return { width, height, nib, margin: pageState.margin };
   }
@@ -100,6 +108,7 @@
   function writeUrl() {
     const params = new URLSearchParams();
     for (const [key, value] of Object.entries(pageState)) params.set(`page.${key}`, value);
+    for (const [id, value] of posterOrientations) params.set(`${id}.orientation`, value);
     for (const [id, seed] of Object.entries(seeds)) {
       if (seed !== 2345) params.set(`seed.${id}`, seed);
     }
@@ -107,6 +116,7 @@
     if (photoFit !== 'cover') params.set('fit', photoFit);
     if (inkCount !== 2) params.set('inks', inkCount);
     if (vintagePaper !== 'vintage') params.set('paper', vintagePaper);
+    for (const [id, order] of photoLayerOrders) params.set(`${id}.order`, order.join(','));
     for (const { id, params: defs } of sections) {
       for (const def of defs) {
         const value = styleState[id][def.key];
@@ -170,6 +180,7 @@
     if (modeId !== nextMode) $('metrics').open = nextMode !== 'foto';
     modeId = nextMode;
     tool = nextTool;
+    refreshPage();
     threadArt.activate(tool.id === 'fadengrafik');
     lastTool[modeId] = tool.id;
     showNavigation();
@@ -181,8 +192,10 @@
   function refreshPage() {
     const previous = page;
     normalizePage();
-    page = getPage();
+    const orientation = posterOrientations.get(tool.id) ?? tool.orientation ?? pageState.orientation;
+    page = getPage(orientation);
     for (const key of Object.keys(pageState)) $(key).value = pageState[key];
+    $('orientation').value = orientation;
     const custom = pageState.format === 'frei';
     $('width-field').hidden = !custom;
     $('height-field').hidden = !custom;
@@ -265,6 +278,11 @@
           <p id="file-name" class="file-name" role="status" hidden></p>
         </div>
         <div id="photo-controls" hidden>
+          <section class="inspector-section" id="photo-layer-order" aria-labelledby="photo-layer-order-title" hidden>
+            <h2 id="photo-layer-order-title">Druckreihenfolge</h2>
+            <p>Von oben nach unten plotten.</p>
+            <ol class="layer-order"></ol>
+          </section>
           <details class="inspector-section photo-disclosure" id="preprocessing">
             <summary>Vorverarbeitung <span id="pre-status" class="disclosure-status"></span></summary>
             <div id="pre-toggle"></div>
@@ -477,6 +495,13 @@
     return base.pre;
   }
 
+  function applyPhotoLayerOrder(styleId, plot) {
+    const order = photoLayerOrders.get(styleId);
+    if (!order) return;
+    const names = new Set([...order, ...plot.layers.keys()]);
+    plot.layers = new Map([...names].filter((name) => plot.layers.has(name)).map((name) => [name, plot.layers.get(name)]));
+  }
+
   function photoPlot(style, page, base, current) {
     const params = styleState[style.id];
     const thread = style.id === 'fadengrafik' ? threadArt.settings() : null;
@@ -488,6 +513,7 @@
     const settings = { ...params, ...thread, pen: page.nib };
     const plotPage = { ...page, clip };
     const plot = output ? generatePhotoColorOutput(style, image, plotPage, settings, output) : generatePhotoStyle(style, image, plotPage, settings);
+    applyPhotoLayerOrder(style.id, plot);
     const filename = photoStyleFilename(style, photoName, params);
     return { key, plot, image, base, filename: output ? filename.replace(/\.svg$/, '-farbversatz.svg') : filename };
   }
@@ -702,7 +728,11 @@
 
   function showStats(current) {
     $('metrics').hidden = !current;
-    if (!current) return;
+    const orderSection = $('photo-layer-order');
+    if (!current) {
+      if (orderSection) orderSection.hidden = true;
+      return;
+    }
     const stats = current.plot?.stats();
     const colors = stats?.layers ?? current.poster.colors.map((color, index) => ({ color, name: `Stift ${index + 1}` }));
     const entries = [
@@ -717,20 +747,63 @@
       definition.textContent = value;
       return [term, definition];
     }));
-    $('plot-colors').replaceChildren(...colors.map(({ name, color, length, paths }) => {
+    const showOrder = Boolean(orderSection && current.base && colors.length > 1);
+    if (orderSection) orderSection.hidden = !showOrder;
+    const colorList = $('plot-colors');
+    colorList.hidden = showOrder;
+    const list = showOrder ? orderSection.querySelector('ol') : colorList;
+    list.replaceChildren(...colors.map(({ name, color, length, paths }, index) => {
       const item = document.createElement('li');
+      const row = showOrder ? document.createElement('div') : item;
       const swatch = icon('', 'ink-swatch');
       swatch.style.backgroundColor = color;
-      item.append(swatch, document.createTextNode(name));
+      const label = showOrder ? name.charAt(0).toUpperCase() + name.slice(1) : name;
+      row.append(swatch, document.createTextNode(label));
       if (length !== undefined) {
         const distance = document.createElement('span');
         distance.className = 'ink-length';
         distance.textContent = `${number.format(length / 1000)} m`;
         item.title = `${number.format(paths)} Pfade`;
-        item.append(distance);
+        row.append(distance);
+      }
+      if (showOrder) {
+        row.className = 'layer-order-row';
+        for (const [step, arrow, direction] of [[-1, '↑', 'oben'], [1, '↓', 'unten']]) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = arrow;
+          button.title = `${label} nach ${direction}`;
+          button.setAttribute('aria-label', button.title);
+          const target = index + step;
+          button.disabled = target < 0 || target >= colors.length;
+          button.addEventListener('click', () => movePhotoLayer(name, colors[target].name, target, step, list));
+          row.append(button);
+        }
+        item.append(row);
       }
       return item;
     }));
+  }
+
+  function movePhotoLayer(name, neighbor, target, step, list) {
+    const { plot } = result;
+    const order = [...new Set([...(photoLayerOrders.get(tool.id) ?? []), ...plot.layers.keys()])];
+    const from = order.indexOf(name);
+    const to = order.indexOf(neighbor);
+    [order[from], order[to]] = [order[to], order[from]];
+    photoLayerOrders.set(tool.id, order);
+    applyPhotoLayerOrder(tool.id, plot);
+    writeUrl();
+    showStats(result);
+    if (showSource) {
+      showSource = false;
+      $('photo-preview').value = underlays.has(tool.id) ? 'overlay' : 'plot';
+    }
+    painted = undefined;
+    paint();
+    const buttons = [...list.children[target].querySelectorAll('button')];
+    const button = buttons[step === -1 ? 0 : 1];
+    (button.disabled ? buttons.find((control) => !control.disabled) : button).focus();
   }
 
   const exportSVG = setupStudioExport(() => {
@@ -760,7 +833,8 @@
   document.querySelector('.page-settings').addEventListener('change', (event) => {
     const { id, value } = event.target;
     if (!Object.hasOwn(pageState, id)) return;
-    pageState[id] = value;
+    if (id === 'orientation' && tool.orientation) posterOrientations.set(tool.id, value);
+    else pageState[id] = value;
     changePage();
   });
   $('image-file').addEventListener('change', (event) => {
@@ -808,7 +882,6 @@
     if (event.key === 'r' && tool.usesSeed !== false) reroll();
     if (event.key === 't' && tool.id === 'wellen-text') $('relief-text').focus();
   });
-  refreshPage();
   navigate();
   new ResizeObserver(() => {
     resizeSheet();

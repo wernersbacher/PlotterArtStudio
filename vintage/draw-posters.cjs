@@ -24,15 +24,18 @@ const letters = {
   Ö: '1,0 3,0 4,1 4,6 3,7 1,7 0,6 0,1 1,0 / 1,-2 1,-1.2 / 3,-2 3,-1.2', '+': '0.5,3.5 3.5,3.5 / 2,2 2,5', ' ': '',
 };
 
-// Outlined display lettering for the three names, with hand-drawn serifs.
+// Outlined display lettering with hand-drawn serifs.
 const titles = {
   A: [32, 'M0 42 H12 V40 H8 L13 27 H23 L28 40 H24 V42 H38 V40 H34 L19 0 H17 L4 40 H0 Z M14 24 L18 12 22 24 Z'],
   B: [29, 'M0 0 H15 C24 0 29 4 29 10 C29 15 26 19 21 20 C27 21 31 25 31 31 C31 39 25 42 16 42 H0 V40 H5 V2 H0 Z M11 3 V18 H15 C20 18 23 15 23 10 C23 5 20 3 15 3 Z M11 21 V39 H16 C22 39 25 36 25 31 C25 25 22 21 16 21 Z'],
   C: [30, 'M30 0 V13 H28 C26 6 22 3 17 3 C9 3 7 11 7 21 C7 31 10 39 18 39 C23 39 27 36 29 32 L31 33 C28 39 24 43 16 43 C6 43 0 34 0 21 C0 8 7 0 17 0 C22 0 26 2 28 4 L29 0 Z'],
   E: [28, 'M0 0 H28 V12 H26 C25 6 22 3 17 3 H11 V19 H16 C19 19 21 17 21 14 H23 V27 H21 C21 24 19 22 16 22 H11 V39 H18 C23 39 26 36 28 30 H30 L29 42 H0 V40 H5 V2 H0 Z'],
+  F: [29, 'M0 0 H29 V12 H27 C26 6 23 3 18 3 H11 V19 H16 C20 19 22 17 22 13 H24 V28 H22 C22 24 20 22 16 22 H11 V40 H17 V42 H0 V40 H5 V2 H0 Z'],
+  G: [34, 'M31 0 V14 H29 C27 7 23 3 17 3 C10 3 7 12 7 22 C7 32 10 40 18 40 C22 40 25 39 28 37 V26 H22 V24 H38 V26 H34 V39 C29 42 23 43 17 43 C6 43 0 34 0 22 C0 9 7 0 17 0 C22 0 26 2 28 4 L30 0 Z'],
   H: [33, 'M0 0 H16 V2 H11 V19 H27 V2 H22 V0 H38 V2 H33 V40 H38 V42 H22 V40 H27 V22 H11 V40 H16 V42 H0 V40 H5 V2 H0 Z'],
   I: [16, 'M0 0 H16 V2 H11 V40 H16 V42 H0 V40 H5 V2 H0 Z'],
   K: [31, 'M0 0 H16 V2 H11 V21 L27 2 H23 V0 H36 V2 H32 L20 16 34 40 H38 V42 H22 V40 H27 L16 21 11 27 V40 H16 V42 H0 V40 H5 V2 H0 Z'],
+  L: [31, 'M0 0 H17 V2 H11 V39 H18 C24 39 27 36 29 30 H31 L29 42 H0 V40 H5 V2 H0 Z'],
   M: [40, 'M0 0 H13 L22 29 32 0 H44 V2 H39 V40 H44 V42 H27 V40 H32 V9 L20 42 H18 L7 9 V40 H12 V42 H0 V40 H4 V2 H0 Z'],
   N: [34, 'M0 0 H11 L33 31 V2 H28 V0 H41 V2 H37 V42 H34 L7 8 V40 H12 V42 H0 V40 H4 V3 L0 2 Z'],
   O: [33, 'M16.5 0 C27 0 33 8 33 21 C33 34 27 43 16.5 43 C6 43 0 34 0 21 C0 8 6 0 16.5 0 Z M16.5 3 C9 3 7 11 7 21 C7 32 9 40 16.5 40 C24 40 26 32 26 21 C26 11 24 3 16.5 3 Z'],
@@ -40,7 +43,10 @@ const titles = {
   R: [30, 'M0 0 H16 C25 0 29 4 29 11 C29 17 26 21 19 23 L31 40 H35 V42 H24 L12 23 H11 V40 H16 V42 H0 V40 H5 V2 H0 Z M11 3 V20 H15 C21 20 23 17 23 11 C23 5 21 3 15 3 Z'],
   S: [28, 'M25 0 H27 V13 H25 C23 6 19 3 14 3 C9 3 6 6 6 10 C6 14 10 16 16 19 C24 22 29 25 29 32 C29 39 23 43 15 43 C10 43 6 41 3 39 L2 43 H0 V29 H2 C4 37 9 40 15 40 C20 40 23 37 23 33 C23 29 19 27 12 24 C4 20 0 17 0 11 C0 4 6 0 14 0 C18 0 22 2 24 4 Z'],
   U: [34, 'M0 0 H16 V2 H11 V28 C11 36 14 39 21 39 C27 39 30 36 30 28 V2 H25 V0 H38 V2 H34 V28 C34 38 29 43 20 43 C10 43 5 38 5 29 V2 H0 Z'],
+  T: [34, 'M1 0 H35 L36 12 H34 C32 6 29 3 24 3 H21 V40 H27 V42 H9 V40 H15 V3 H12 C7 3 4 6 2 12 H0 Z'],
+  V: [35, 'M0 0 H16 V2 H11 L21 32 L32 2 H27 V0 H38 V2 H35 L20 43 H17 L4 2 H0 Z'],
   Z: [29, 'M1 0 H31 V2 L8 39 H20 C26 39 28 36 30 31 H32 L30 42 H0 V40 L23 3 H11 C5 3 4 6 2 11 H0 Z'],
+  ' ': [14, ''],
 };
 
 const number = (value) => Number(value.toFixed(2));
@@ -159,17 +165,15 @@ function label(text, x, y, height, align = 'left', tracking = 2.3) {
   return path(d.join(''), height >= 12 ? 0.95 : 0.6);
 }
 
-function headline(text, height) {
-  const spacing = 12;
+function headline(text, height, { spacing = 12, center = 210, y = 72 + (43 - height) / 2 } = {}) {
   const glyphs = [...text].map((glyph) => titles[glyph]);
   const width = glyphs.reduce((sum, [advance]) => sum + advance, -spacing) + spacing * glyphs.length;
   const scale = height / 43;
-  const y = 72 + (43 - height) / 2;
-  let x = 210 - width * scale / 2;
-  return glyphs.map(([advance, d]) => {
-    const element = `<path d="${d}" transform="translate(${number(x)} ${number(y)}) scale(${number(scale)})" stroke-width="0.92"/>`;
+  let x = center - width * scale / 2;
+  return glyphs.flatMap(([advance, d]) => {
+    const position = x;
     x += (advance + spacing) * scale;
-    return element;
+    return d ? [`<path d="${d}" transform="translate(${number(position)} ${number(y)}) scale(${number(scale)})" stroke-width="0.92"/>`] : [];
   }).join('\n    ');
 }
 
@@ -183,8 +187,8 @@ function sourcePath(markup, id) {
   return element[0].match(/\bd="([^"]+)"/)[1];
 }
 
-function layer(index, shapes) {
-  return `<g id="stift-${index + 1}" fill="none" stroke="${colors[index]}" stroke-linecap="round" stroke-linejoin="round">
+function layer(index, shapes, color = colors[index]) {
+  return `<g id="stift-${index + 1}" fill="none" stroke="${color}" stroke-linecap="round" stroke-linejoin="round">
     ${shapes.join('\n    ')}
   </g>`;
 }
@@ -457,9 +461,63 @@ const compass = sheet({
   details: [placeRose(aroundRose(path(wedge, 1.3)))],
 });
 
+const golfVariant = (() => {
+  const drawing = vector('golf-variant.svg').match(/<g\b[\s\S]+<\/g>/)[0];
+  const vehicleX = (x) => number(29.8 + x * 0.546);
+  const rear = vehicleX(228);
+  const front = vehicleX(784);
+  const tail = vehicleX(5);
+  const nose = vehicleX(975);
+  const wheelbaseY = 326;
+  const overallLengthY = 347;
+  function dimension(left, right, y, caption) {
+    const center = (left + right) / 2;
+    return [
+      path(`M${left} ${y}H${number(center - 69)} M${number(center + 69)} ${y}H${right}
+        M${left + 7} ${y - 3}L${left} ${y}L${left + 7} ${y + 3}
+        M${right - 7} ${y - 3}L${right} ${y}L${right - 7} ${y + 3}`),
+      label(caption, center, y - 3.2, 6.4, 'center'),
+    ];
+  }
+  const technicalData = [
+    ['BREITE', '1.735 MM'],
+    ['HÖHE', '1.485 MM'],
+    ['MOTOR', '1,6 L / 4 ZYL.'],
+    ['BAUZEIT', '1999-2006'],
+  ];
+  const dataLabels = technicalData.flatMap(([name, value], index) => {
+    const center = 205 + 102 * index;
+    return [label(name, center, 374, 6.4, 'center'), label(value, center, 387, 7.2, 'center')];
+  });
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="297mm" height="210mm" viewBox="0 0 594 420" role="img">
+  <title>Volkswagen Golf IV Variant · 2000</title>
+  <desc>Seitenansicht nach Outlines (https://getoutlines.com/blueprints/car/volkswagen/volkswagen-golf-variant-2000.gif). Länge 4.397 mm, Breite 1.735 mm, Höhe 1.485 mm, Radstand 2.515 mm. 1,6-Liter-Vierzylindermotor, Bauzeit der Modellreihe 1999–2006. Fahrzeugdaten nach Volkswagen (https://www.volkswagen-newsroom.com/de/fahrzeugdaten-golf-4-variant-steckbrief-19523).</desc>
+  ${layer(0, [
+    label('VOLKSWAGEN', 32, 34, 8.5, 'left', 2.8),
+    headline('GOLF IV VARIANT', 43, { center: 297, y: 64, spacing: 7.6 }),
+    `<g transform="translate(${vehicleX(0)} 130) scale(.546)">${drawing}</g>`,
+    ...dataLabels,
+  ], '#23394a')}
+  ${layer(1, [
+    label('TYP 1J / 2000', 562, 34, 8.5, 'right'),
+    label('SEITENANSICHT', 32, 115, 6.4),
+    ...dimension(rear, front, wheelbaseY, 'RADSTAND 2.515 MM'),
+    ...dimension(tail, nose, overallLengthY, 'LÄNGE 4.397 MM'),
+    label('TECHNISCHE', 44, 374, 7.2),
+    label('DATEN', 44, 387, 7.2),
+  ], '#9a4531')}
+  ${layer(2, [
+    path('M32 54H562', 0.6),
+    path(`M${rear} 318V${wheelbaseY + 5} M${front} 318V${wheelbaseY + 5} M${tail} 339V${overallLengthY + 5} M${nose} 339V${overallLengthY + 5}`, 0.6),
+    path('M32 365H562V403H32Z M154 365V403 M256 365V403 M358 365V403 M460 365V403', 0.6),
+  ], '#4e716f')}
+</svg>
+`;
+})();
+
 const destination = join(__dirname, 'svg');
 mkdirSync(destination, { recursive: true });
-for (const [file, svg] of Object.entries({ monza, hockenheim, obscura: camera, kompass: compass })) {
+for (const [file, svg] of Object.entries({ monza, hockenheim, obscura: camera, kompass: compass, 'golf-variant': golfVariant })) {
   writeFileSync(join(destination, `${file}.svg`), svg);
 }
 
