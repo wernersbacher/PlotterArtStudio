@@ -29,6 +29,8 @@ Projekt rund um Plotter Art: Linienbilder, die mit einem Stift auf Papier geplot
 ## Struktur
 
 - `index.html` – Einstieg ins Plotter Studio. Die Bereiche **Generativ**, **Foto** und **Vintage** nutzen dieselbe Zeichenfläche und dieselben Papiermaße, Ränder und Stiftprofile. Die Toolbar-Einstellungen werden im Browser gespeichert. Die URL enthält das aktive Werkzeug und die Einstellungen. Fotos werden separat lokal gespeichert.
+- `studio/i18n.js` – Sprachumschaltung Deutsch/Englisch. Die deutschen Texte sind die Schlüssel, `I18N.t('…')` liefert die Übersetzung aus dem `EN`-Wörterbuch (fehlt ein Eintrag, bleibt Deutsch). **Neue sichtbare Texte (auch Regler-Labels, Titel, Infos, Ebenennamen) dort mit englischer Übersetzung eintragen.** Die Sprache folgt dem Browser und lässt sich über die DE/EN-Auswahl oder `?lang=` umstellen.
+- `README.md` – öffentliche Beschreibung auf Englisch.
 - `studio/` – Navigation, Vorschau, Einstellungen und SVG-Export. Die Arbeitsoberfläche registriert die bestehenden Sketches und verwendet dieselben Foto- und Poster-Renderer wie die Einzelansichten. Die Anwendung lässt sich direkt aus dem Dateisystem öffnen. Generative Muster laden p5.js vom bestehenden CDN.
 
 - `p5js/` – Sketches mit p5.js, **ein Unterordner pro Bild** (`index.html` + `sketch.js`). `p5js/index.html` verlinkt alle Sketches; neue Sketches dort eintragen.

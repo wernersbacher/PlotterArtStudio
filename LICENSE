@@ -1,0 +1,42 @@
+MIT License with Attribution Requirement
+
+Copyright (c) 2026 wernersbacher (https://github.com/wernersbacher)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+1. The above copyright notice and this permission notice shall be included in
+   all copies or substantial portions of the Software.
+
+2. Attribution: Any distribution, publication or public deployment of the
+   Software or of a work based on it (including websites, apps, forks and
+   modified versions) must give visible credit to the original author with a
+   link to https://github.com/wernersbacher, for example:
+   "Based on Plotter Art Studio by wernersbacher
+   (https://github.com/wernersbacher)".
+   For a user interface, the credit must be visible in the interface itself
+   (for example in a footer, an about page or the credits); for source code,
+   it must be included in the README or equivalent documentation.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+Third-party content
+
+This license covers the original code of this repository. Third-party material
+keeps its own license and is not relicensed by this file, in particular:
+- the circuit board data generated from KiCad projects
+  (p5js/leiterplatte/boards.js), whose licenses and source links are included
+  in that file and shown in the studio;
+- the historical source material for the vintage posters (vintage/sources/,
+  vintage/svg/), whose origins are linked in the studio under "Source material";
+- p5.js, loaded from a CDN under its own license (LGPL-2.1).

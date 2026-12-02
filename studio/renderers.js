@@ -18,7 +18,7 @@ function getStudioP5() {
       script.onerror = () => {
         script.remove();
         studioP5 = undefined;
-        reject(new Error('p5.js konnte nicht geladen werden.'));
+        reject(new Error(I18N.t('p5.js konnte nicht geladen werden.')));
       };
       document.head.append(script);
     });

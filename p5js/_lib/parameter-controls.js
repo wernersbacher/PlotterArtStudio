@@ -1,5 +1,11 @@
 // Deklarative Regler und benannte Presets für Foto-Stile und Studio.
 
+// Übersetzt im Studio über I18N; ohne I18N bleibt der deutsche Text.
+function ctlText(text, vars) {
+  if (typeof I18N !== 'undefined') return I18N.t(text, vars);
+  return vars ? text.replace(/\{(\w+)\}/g, (match, key) => (key in vars ? vars[key] : match)) : text;
+}
+
 function parseValue(def, s) {
   if (def.type === 'check') return s === '1' || s === 'true';
   if (def.type === 'color') return /^#[0-9a-f]{6}$/i.test(s) ? s.toLowerCase() : def.value;
@@ -31,7 +37,7 @@ function savePresets(all) {
   try {
     localStorage.setItem(PRESET_KEY, JSON.stringify(all));
   } catch (e) {
-    alert('Preset konnte nicht gespeichert werden: ' + e.message);
+    alert(ctlText('Preset konnte nicht gespeichert werden: {message}', { message: e.message }));
   }
 }
 
@@ -45,8 +51,8 @@ function createParameterControls(state, writeUrl, rangeInterval = 0) {
     const names = Object.keys(presets).sort((a, b) => a.localeCompare(b, 'de'));
     const cur = selectedPreset[sec.id];
     bar.innerHTML =
-      '<select aria-label="Preset"><option value="">Preset …</option></select>' +
-      '<button type="button" class="p-save">speichern</button><button type="button" class="p-del">löschen</button>';
+      `<select aria-label="${ctlText('Preset')}"><option value="">${ctlText('Preset …')}</option></select>` +
+      `<button type="button" class="p-save">${ctlText('speichern')}</button><button type="button" class="p-del">${ctlText('löschen')}</button>`;
     const sel = bar.querySelector('select');
     for (const name of names) sel.add(new Option(name, name, false, name === cur));
     bar.querySelector('.p-del').disabled = !cur || !Object.hasOwn(presets, cur);
@@ -66,11 +72,11 @@ function createParameterControls(state, writeUrl, rangeInterval = 0) {
     });
 
     bar.querySelector('.p-save').addEventListener('click', () => {
-      const name = (prompt('Name für das Preset:', selectedPreset[sec.id] || '') || '').trim();
+      const name = (prompt(ctlText('Name für das Preset:'), selectedPreset[sec.id] || '') || '').trim();
       if (!name) return;
       const all = loadPresets();
       all[sec.id] = all[sec.id] || {};
-      if (Object.hasOwn(all[sec.id], name) && name !== selectedPreset[sec.id] && !confirm(`Preset „${name}“ überschreiben?`)) return;
+      if (Object.hasOwn(all[sec.id], name) && name !== selectedPreset[sec.id] && !confirm(ctlText('Preset „{name}“ überschreiben?', { name }))) return;
       Object.defineProperty(all[sec.id], name, { value: { ...state[sec.id] }, enumerable: true, configurable: true, writable: true });
       savePresets(all);
       selectedPreset[sec.id] = name;
@@ -79,7 +85,7 @@ function createParameterControls(state, writeUrl, rangeInterval = 0) {
 
     bar.querySelector('.p-del').addEventListener('click', () => {
       const name = selectedPreset[sec.id];
-      if (!name || !confirm(`Preset „${name}“ löschen?`)) return;
+      if (!name || !confirm(ctlText('Preset „{name}“ löschen?', { name }))) return;
       const all = loadPresets();
       if (all[sec.id]) delete all[sec.id][name];
       savePresets(all);
@@ -100,6 +106,9 @@ function createParameterControls(state, writeUrl, rangeInterval = 0) {
     for (const def of sec.params) {
       const row = document.createElement('label');
       row.className = 'ctl ctl-' + def.type;
+      row.dataset.key = def.key;
+      const label = ctlText(def.label);
+      const unit = def.unit ? ' ' + ctlText(def.unit) : '';
       const v = state[sec.id][def.key];
       let apply; // setzt die Anzeige auf einen Wert
       const mark = () => row.classList.toggle('changed', state[sec.id][def.key] !== def.value);
@@ -113,10 +122,10 @@ function createParameterControls(state, writeUrl, rangeInterval = 0) {
       };
 
       if (def.type === 'range') {
-        row.innerHTML = `<span class="lbl">${def.label}</span><input type="range" min="${def.min}" max="${def.max}" step="${def.step}" value="${v}"><span class="val"></span>`;
+        row.innerHTML = `<span class="lbl">${label}</span><input type="range" min="${def.min}" max="${def.max}" step="${def.step}" value="${v}"><span class="val"></span>`;
         const inp = row.querySelector('input');
         const out = row.querySelector('.val');
-        const show = () => (out.textContent = fmtNum(inp.value, def.step) + (def.unit ? ' ' + def.unit : ''));
+        const show = () => (out.textContent = fmtNum(inp.value, def.step) + unit);
         show();
         apply = (val) => {
           inp.value = val;
@@ -144,24 +153,24 @@ function createParameterControls(state, writeUrl, rangeInterval = 0) {
           inp.addEventListener('change', update);
         }
       } else if (def.type === 'select') {
-        row.innerHTML = `<span class="lbl">${def.label}</span><select>${def.options
-          .map((o) => `<option value="${o[0]}"${o[0] === v ? ' selected' : ''}>${o[1]}</option>`)
+        row.innerHTML = `<span class="lbl">${label}</span><select>${def.options
+          .map((o) => `<option value="${o[0]}"${o[0] === v ? ' selected' : ''}>${ctlText(String(o[1]))}</option>`)
           .join('')}</select>`;
         const sel = row.querySelector('select');
         apply = (val) => (sel.value = String(val));
         sel.addEventListener('change', () => set(parseValue(def, sel.value)));
       } else if (def.type === 'check') {
-        row.innerHTML = `<input type="checkbox"${v ? ' checked' : ''}><span>${def.label}</span>`;
+        row.innerHTML = `<input type="checkbox"${v ? ' checked' : ''}><span>${label}</span>`;
         const cb = row.querySelector('input');
         apply = (val) => (cb.checked = val);
         cb.addEventListener('change', () => set(cb.checked));
       } else if (def.type === 'color') {
-        row.innerHTML = `<span class="lbl">${def.label}</span><input type="color" value="${v}">`;
+        row.innerHTML = `<span class="lbl">${label}</span><input type="color" value="${v}">`;
         const input = row.querySelector('input');
         apply = (val) => { input.value = val; };
         input.addEventListener('change', () => set(input.value));
       } else if (def.type === 'seed') {
-        row.innerHTML = `<span class="lbl">${def.label}</span><input type="number" value="${v}"><button type="button">würfeln</button>`;
+        row.innerHTML = `<span class="lbl">${label}</span><input type="number" value="${v}"><button type="button">${ctlText('würfeln')}</button>`;
         const inp = row.querySelector('input');
         apply = (val) => (inp.value = val);
         inp.addEventListener('change', () => set(parseValue(def, inp.value)));
@@ -172,13 +181,13 @@ function createParameterControls(state, writeUrl, rangeInterval = 0) {
         });
       }
 
-      row.querySelector('input, select').setAttribute('aria-label', def.label);
+      row.querySelector('input, select').setAttribute('aria-label', label);
       // ↺ setzt nur diesen Regler zurück (sichtbar, wenn vom Standard abweichend)
       const one = document.createElement('button');
       one.type = 'button';
       one.className = 'one';
-      one.title = 'Standard: ' + def.value;
-      one.setAttribute('aria-label', def.label + ' zurücksetzen');
+      one.title = ctlText('Standard: {value}', { value: def.value });
+      one.setAttribute('aria-label', ctlText('{label} zurücksetzen', { label }));
       one.textContent = '↺';
       one.addEventListener('click', (e) => {
         e.preventDefault();
@@ -194,7 +203,7 @@ function createParameterControls(state, writeUrl, rangeInterval = 0) {
     const reset = document.createElement('button');
     reset.type = 'button';
     reset.className = 'reset';
-    reset.textContent = 'alle zurücksetzen';
+    reset.textContent = ctlText('alle zurücksetzen');
     reset.addEventListener('click', () => {
       for (const def of sec.params) state[sec.id][def.key] = def.value;
       selectedPreset[sec.id] = undefined;

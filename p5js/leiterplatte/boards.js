@@ -6,7 +6,22 @@ const PCB_BOARDS = [
     "source": "https://github.com/thorpej/nabu-keyboard-usb/blob/a44dab3c9340125a3c6e2984a278e6ae83fc70ce/design-files/nabu-keyboard-usb.kicad_pcb",
     "spdx": "BSD-2-Clause",
     "notice": "BSD 2-Clause License\n\nCopyright (c) 2022, Jason Thorpe\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions are met:\n\n1. Redistributions of source code must retain the above copyright notice, this\n   list of conditions and the following disclaimer.\n\n2. Redistributions in binary form must reproduce the above copyright notice,\n   this list of conditions and the following disclaimer in the documentation\n   and/or other materials provided with the distribution.\n\nTHIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS \"AS IS\"\nAND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE\nIMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE\nDISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE\nFOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL\nDAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR\nSERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER\nCAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,\nOR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE\nOF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.",
+    "poster": {
+      "heading": "NABU USB",
+      "subtitle": "TASTATURADAPTER",
+      "features": "DIN / USB / RP2040",
+      "credit": "JASON THORPE",
+      "copperLayers": 2,
+      "thickness": 1.6,
+      "revision": "0.2"
+    },
     "bounds": [
+      0,
+      0,
+      55.245,
+      71.755
+    ],
+    "boardBounds": [
       0,
       0,
       55.245,
@@ -103,6 +118,27 @@ const PCB_BOARDS = [
         [[37.27,53.7],[16.07,53.7]],
         [[37.27,70.7],[37.27,53.7]],
         [[16.07,70.7],[16.07,53.7]]
+      ],
+      "back": []
+    },
+    "silhouettes": {
+      "front": [
+        [[13.63,51.535],[13.63,0.535],[34.63,0.535],[34.63,51.535],[13.63,51.535]],
+        [[39.37,33.655],[40.005,33.02],[41.91,33.02],[41.91,38.1],[39.37,38.1],[39.37,33.655]],
+        [[20.84,37.12],[27.42,37.12],[27.42,43.22],[20.84,43.22],[20.84,37.12]],
+        [[12.065,36.89],[12.065,11.37],[1.905,11.37],[1.905,36.89],[12.065,36.89]],
+        [[41.91,27.94],[39.37,27.94],[39.37,20.955],[40.005,20.32],[41.91,20.32],[41.91,27.94]],
+        [[1.905,43.12],[1.905,53.4],[12.065,53.4],[12.065,43.12],[1.905,43.12]],
+        [[39.505,60.62],[45.505,60.62],[45.505,56.22],[39.505,56.22],[39.505,60.62]],
+        [[39.505,66.335],[45.505,66.335],[45.505,61.935],[39.505,61.935],[39.505,66.335]],
+        [[27.28,50.145],[27.28,47.645],[20.98,47.645],[20.98,50.145],[27.28,50.145]],
+        [[47.625,60.98],[47.38114,61.00402],[47.14665,61.07515],[46.93054,61.19066],[46.74112,61.34612],[46.58566,61.53554],[46.47015,61.75165],[46.39902,61.98614],[46.375,62.23],[46.39902,62.47386],[46.47015,62.70835],[46.58566,62.92446],[46.74112,63.11388],[46.93054,63.26934],[47.14665,63.38485],[47.38114,63.45598],[47.625,63.48],[47.86886,63.45598],[48.10335,63.38485],[48.31946,63.26934],[48.50888,63.11388],[48.66434,62.92446],[48.77985,62.70835],[48.85098,62.47386],[48.875,62.23],[48.85098,61.98614],[48.77985,61.75165],[48.66434,61.53554],[48.50888,61.34612],[48.31946,61.19066],[48.10335,61.07515],[47.86886,61.00402],[47.625,60.98]],
+        [[7.96,9.39],[12.36,9.39],[12.36,3.39],[7.96,3.39],[7.96,9.39]],
+        [[5.295,42.205],[11.295,42.205],[11.295,37.805],[5.295,37.805],[5.295,42.205]],
+        [[37.01,12.5],[37.01,13.5],[39.37,13.5]],
+        [[44.45,13.5],[46.81,13.5],[46.81,2.5],[37.01,2.5],[37.01,7]],
+        [[41.99,48.955],[41.99,43.755],[39.29,43.755],[39.29,48.955],[41.99,48.955]],
+        [[37.27,70.7],[37.27,53.7],[16.07,53.7],[16.07,70.7]]
       ],
       "back": []
     },
@@ -535,8 +571,23 @@ const PCB_BOARDS = [
     "source": "https://github.com/vul-os/sirboard/blob/d8cf54d452867eb5fca43e35d5bb63d60c618511/Boards/Microcontrollers/SirIoT/ESP32/ESP32.kicad_pcb",
     "spdx": "MIT",
     "notice": "MIT License\n\nCopyright (c) 2026 VulOS (https://github.com/vul-os)\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+    "poster": {
+      "heading": "ESP32",
+      "subtitle": "SIRBOARD ENTWICKLUNGSBOARD",
+      "features": "USB-C / MICROSD / UART",
+      "credit": "VULOS",
+      "copperLayers": 2,
+      "thickness": 1.6,
+      "revision": "1.0"
+    },
     "bounds": [
       -5.216,
+      0,
+      50.8,
+      25.4
+    ],
+    "boardBounds": [
+      0,
       0,
       50.8,
       25.4
@@ -761,6 +812,33 @@ const PCB_BOARDS = [
         [[8.766,23.16],[8.75255,23.29656],[8.71272,23.42788],[8.64803,23.5489],[8.56097,23.65497],[8.4549,23.74203],[8.33388,23.80672],[8.20256,23.84655],[8.066,23.86]],
         [[6.666,23.86],[6.52944,23.84655],[6.39812,23.80672],[6.2771,23.74203],[6.17103,23.65497],[6.08397,23.5489],[6.01928,23.42788],[5.97945,23.29656],[5.966,23.16]],
         [[5.966,22.56],[5.97945,22.42344],[6.01928,22.29212],[6.08397,22.1711],[6.17103,22.06503],[6.2771,21.97797],[6.39812,21.91328],[6.52944,21.87345],[6.666,21.86]]
+      ]
+    },
+    "silhouettes": {
+      "front": [
+        [[24.1655,21.3715],[24.1655,17.8715],[20.6655,17.8715],[20.6655,21.3715],[24.1655,21.3715]],
+        [[5.6515,17.18176],[3.8735,17.18176]],
+        [[3.8735,8.16476],[5.6515,8.16476]],
+        [[0.0508,9.71416],[0.0635,10.22216]],
+        [[1.7145,8.16476],[0.0635,8.16476],[0.0635,17.18176],[1.651,17.18176]],
+        [[8.1026,8.16476],[8.1026,9.00296]],
+        [[8.1026,16.34356],[8.1026,17.18176]],
+        [[24.133,4.473],[21.333,4.473],[21.333,7.273],[22.033,7.973],[24.133,7.973],[24.133,4.473]],
+        [[4.747,20.677],[10.747,20.677],[10.747,24.927],[4.747,24.927],[4.747,20.677]],
+        [[25.165,21.7],[50.67,21.7],[50.67,3.7],[44.945,3.7],[44.445,4.2],[43.945,3.7],[25.165,3.7],[25.165,21.7]],
+        [[3.913,7.473],[0.913,7.473],[0.913,4.973],[3.913,4.973],[3.913,7.473]],
+        [[11.2425,5.345],[8.4425,5.345],[8.4425,3.545],[11.2425,3.545],[11.2425,5.345]],
+        [[0.913,17.927],[3.913,17.927],[3.913,20.427],[0.913,20.427],[0.913,17.927]],
+        [[9.5918,13.9254],[9.0918,13.4254],[9.0918,11.5254],[12.0918,11.5254],[12.0918,13.9254],[9.5918,13.9254]],
+        [[18.4235,3.508],[18.4235,10.208],[14.7235,10.208],[14.7235,4.508],[15.7235,3.508],[18.4235,3.508]],
+        [[11.2425,7.631],[8.4425,7.631],[8.4425,5.831],[11.2425,5.831],[11.2425,7.631]],
+        [[13.367,12.208],[14.367,11.208],[17.367,11.208],[17.367,15.208],[13.367,15.208],[13.367,12.208]]
+      ],
+      "back": [
+        [[4.445,0],[3.81,0.635],[3.81,2.54],[46.99,2.54],[46.99,0],[4.445,0]],
+        [[12.065,22.86],[11.43,23.495],[11.43,25.4],[46.99,25.4],[46.99,22.86],[12.065,22.86]],
+        [[0.534,10.19],[0.534,16.615],[0.384,16.615],[0.184,16.815],[0.184,18.615],[0.384,18.815],[0.384,19.625],[16.334,19.625],[16.334,5.775],[0.384,5.775],[0.384,7.215],[0.184,7.415],[0.184,9.665],[0.534,10.19]],
+        [[8.066,21.86],[6.666,21.86],[6.52944,21.87345],[6.39812,21.91328],[6.2771,21.97797],[6.17103,22.06503],[6.08397,22.1711],[6.01928,22.29212],[5.97945,22.42344],[5.966,22.56],[5.966,23.16],[5.97945,23.29656],[6.01928,23.42788],[6.08397,23.5489],[6.17103,23.65497],[6.2771,23.74203],[6.39812,23.80672],[6.52944,23.84655],[6.666,23.86],[8.066,23.86],[8.20256,23.84655],[8.33388,23.80672],[8.4549,23.74203],[8.56097,23.65497],[8.64803,23.5489],[8.71272,23.42788],[8.75255,23.29656],[8.766,23.16],[8.766,22.56],[8.75255,22.42344],[8.71272,22.29212],[8.64803,22.1711],[8.56097,22.06503],[8.4549,21.97797],[8.33388,21.91328],[8.20256,21.87345],[8.066,21.86]]
       ]
     },
     "drill": [

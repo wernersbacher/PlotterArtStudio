@@ -1,17 +1,20 @@
 // Rebuild the bundled plot geometry from two pinned KiCad boards.
 const { writeFile } = require('node:fs/promises');
 const { join } = require('node:path');
+const { pcbLettering } = require('./lettering.js');
 
 const sources = [
   {
     id: 'nabu', title: 'NABU · Tastatur auf USB', project: 'thorpej/nabu-keyboard-usb',
     revision: 'a44dab3c9340125a3c6e2984a278e6ae83fc70ce',
     board: 'design-files/nabu-keyboard-usb.kicad_pcb', license: 'LICENSE', spdx: 'BSD-2-Clause',
+    poster: { heading: 'NABU USB', subtitle: 'TASTATURADAPTER', features: 'DIN / USB / RP2040', credit: 'JASON THORPE' },
   },
   {
     id: 'esp32', title: 'SirBoard · ESP32-Entwicklungsboard', project: 'vul-os/sirboard',
     revision: 'd8cf54d452867eb5fca43e35d5bb63d60c618511',
     board: 'Boards/Microcontrollers/SirIoT/ESP32/ESP32.kicad_pcb', license: 'LICENSE-MIT', spdx: 'MIT',
+    poster: { heading: 'ESP32', subtitle: 'SIRBOARD ENTWICKLUNGSBOARD', features: 'USB-C / MICROSD / UART', credit: 'VULOS' },
   },
 ];
 
@@ -111,20 +114,6 @@ function graphic(node) {
   }
 }
 
-const glyphs = {
-  A: '04 02 20 42 44|03 43', B: '04 00 30 41 32 02|32 43 34 04', C: '40 10 01 03 14 44',
-  D: '04 00 30 41 43 34 04', E: '40 00 04 44|02 32', F: '04 00 40|02 32', G: '40 10 01 03 14 44 42 22',
-  H: '00 04|40 44|02 42', I: '10 30|20 24|14 34', J: '40 43 34 14 03', K: '00 04|40 02 44',
-  L: '00 04 44', M: '04 00 22 40 44', N: '04 00 44 40', O: '10 30 41 43 34 14 03 01 10',
-  P: '04 00 30 41 32 02', Q: '10 30 41 43 34 14 03 01 10|23 44', R: '04 00 30 41 32 02|22 44',
-  S: '40 10 01 12 32 43 34 04', T: '00 40|20 24', U: '00 03 14 34 43 40', V: '00 24 40',
-  W: '00 14 22 34 40', X: '00 44|40 04', Y: '00 22 40|22 24', Z: '00 40 04 44',
-  0: '10 30 41 43 34 14 03 01 10', 1: '11 20 24|14 34', 2: '01 10 30 41 04 44',
-  3: '00 30 41 32 22|32 43 34 04', 4: '30 02 42|30 34', 5: '40 00 02 32 43 34 04',
-  6: '40 10 01 03 14 34 43 32 02', 7: '00 40 14', 8: '10 30 41 32 12 01 10|12 03 14 34 43 32',
-  9: '42 12 01 10 30 41 43 34 04', '-': '12 32', '+': '22 24|13 33', '.': '23 24', '/': '04 40',
-};
-
 function label(node, text, origin = ([x, y]) => [x, y]) {
   const effects = values(node, 'effects');
   if (node.includes('hide') || effects.includes('hide') || !/^[a-z0-9+./ -]{1,28}$/i.test(text)) return null;
@@ -133,16 +122,9 @@ function label(node, text, origin = ([x, y]) => [x, y]) {
   const [x, y, angle] = numbers(node, 'at');
   const tilt = ((angle || 0) + 360) % 180;
   const position = place([...origin([x, y]), tilt > 90 ? tilt - 180 : tilt]);
-  const alignment = values(effects, 'justify');
-  const span = (text.length * 0.88 - 0.23) * width;
-  const left = alignment.includes('left') ? 0 : alignment.includes('right') ? -span : -span / 2;
-  const paths = [...text.toUpperCase()].flatMap((character, i) => {
-    const strokes = glyphs[character]?.split('|') ?? [];
-    return strokes.map((line) => line.split(' ').map(([u, v]) => position([
-      left + width * (i * 0.88 + Number(u) * 0.1625), height * (Number(v) / 4 - 0.5),
-    ])));
-  });
-  return { height, paths };
+  const justify = values(effects, 'justify');
+  const alignment = justify.includes('left') ? 'left' : justify.includes('right') ? 'right' : 'center';
+  return { height, paths: pcbLettering(text.toUpperCase(), height, width, position, alignment) };
 }
 
 // Join consecutively routed segments so that a plotter can draw them in one pass.
@@ -180,9 +162,28 @@ function joinPaths(paths) {
   return joined;
 }
 
+function primaryOutline(body) {
+  const joined = joinPaths(body);
+  const area = (path) => Math.abs(path.reduce((sum, [x, y], i) => {
+    const [u, v] = path[(i + 1) % path.length];
+    return sum + x * v - y * u;
+  }, 0)) / 2;
+  const closed = joined.filter((path) => distance(path[0], path.at(-1)) < 0.001)
+    .sort((a, b) => area(b) - area(a));
+  const outline = closed.length ? [closed[0]] : joined;
+  if (!outline.length) return [];
+  const points = outline.flat();
+  const [width, height] = [0, 1].map((axis) => {
+    const values = points.map((point) => point[axis]);
+    return Math.max(...values) - Math.min(...values);
+  });
+  return Math.min(width, height) >= 1.5 && width * height >= 5 ? outline : [];
+}
+
 function extract(board) {
   const edge = [];
   const parts = { front: [], back: [] };
+  const silhouettes = { front: [], back: [] };
   const labels = { front: [], back: [] };
   const pads = { front: [], back: [], through: [] };
   const drill = [];
@@ -221,6 +222,7 @@ function extract(board) {
         const fabrication = drawing(`${side}.Fab`);
         const body = fabrication.length ? fabrication : drawing(`${side}.SilkS`);
         parts[face].push(...body.map((path) => path.map(transform)));
+        silhouettes[face].push(...primaryOutline(body).map((path) => path.map(transform)));
       }
       const reference = items.find((item) => item[0] === 'fp_text' && item[1] === 'reference' && layer(item) === `${side}.SilkS`);
       const text = reference && label(reference, reference[2], transform);
@@ -249,7 +251,7 @@ function extract(board) {
       }
     }
   }
-  return { edge: joinPaths(edge), parts, pads, drill, vias, labels, tracks: {
+  return { edge: joinPaths(edge), parts, silhouettes, pads, drill, vias, labels, tracks: {
     front: [...tracks.front.values()].flatMap(joinPaths), back: [...tracks.back.values()].flatMap(joinPaths),
   } };
 }
@@ -260,12 +262,24 @@ async function download(url) {
   return response.text();
 }
 
+function pathBounds(paths) {
+  const bounds = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of paths.flat()) {
+    bounds[0] = Math.min(bounds[0], x);
+    bounds[1] = Math.min(bounds[1], y);
+    bounds[2] = Math.max(bounds[2], x);
+    bounds[3] = Math.max(bounds[3], y);
+  }
+  return bounds;
+}
+
 async function build() {
-  const boards = await Promise.all(sources.map(async ({ id, title, project, revision, board, license, spdx }) => {
+  const boards = await Promise.all(sources.map(async ({ id, title, project, revision, board, license, spdx, poster }) => {
     const base = `https://raw.githubusercontent.com/${project}/${revision}/`;
     const [file, notice] = await Promise.all([download(base + board), download(base + license)]);
-    const geometry = extract(parse(file));
-    const [originX, originY] = [0, 1].map((axis) => Math.min(...geometry.edge.flat().map((point) => point[axis])));
+    const definition = parse(file);
+    const geometry = extract(definition);
+    const [originX, originY] = pathBounds(geometry.edge);
     const round = (value) => Number(value.toFixed(5));
     const localPath = (path) => path.map(([x, y]) => [round(x - originX), round(y - originY)])
       .filter(([x, y], i, points) => i === 0 || x !== points[i - 1][0] || y !== points[i - 1][1]);
@@ -279,17 +293,15 @@ async function build() {
       items.map(({ height, paths }) => ({ height, paths: paths.map(localPath) }))]));
     const vias = Object.fromEntries(Object.entries(geometry.vias).map(([side, items]) => [side,
       items.map(([x, y, diameter]) => [round(x - originX), round(y - originY), diameter])]));
-    const bounds = [Infinity, Infinity, -Infinity, -Infinity];
     const paths = [...edge, ...drill, ...Object.values(parts).flat(), ...Object.values(pads).flat(),
       ...Object.values(tracks).flat(), ...Object.values(labels).flatMap((items) => items.flatMap((item) => item.paths))];
-    for (const [x, y] of paths.flat()) {
-      bounds[0] = Math.min(bounds[0], x);
-      bounds[1] = Math.min(bounds[1], y);
-      bounds[2] = Math.max(bounds[2], x);
-      bounds[3] = Math.max(bounds[3], y);
-    }
+    const copperLayers = values(definition, 'layers').filter(([, name]) => name.endsWith('.Cu')).length;
+    const [thickness] = numbers(values(definition, 'general'), 'thickness');
+    const [boardRevision] = values(values(definition, 'title_block'), 'rev');
     return { id, title, source: `https://github.com/${project}/blob/${revision}/${board}`, spdx, notice: notice.trim(),
-      bounds, edge, parts, drill, pads, tracks, labels, vias,
+      poster: { ...poster, copperLayers, thickness, revision: boardRevision },
+      bounds: pathBounds(paths), boardBounds: pathBounds(edge), edge, parts,
+      silhouettes: localize(geometry.silhouettes), drill, pads, tracks, labels, vias,
     };
   }));
   // Keep each polyline readable on its own line.

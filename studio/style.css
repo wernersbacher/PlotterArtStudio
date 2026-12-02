@@ -62,6 +62,7 @@ a { color: var(--accent-deep); text-underline-offset: 3px; }
 .thread-palette, .thread-ink-colors { display: flex; flex-wrap: wrap; align-items: end; gap: 5px; }
 .thread-ink-colors input, .ctl-color input { width: 30px; height: 34px; padding: 3px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel); cursor: pointer; }
 .export-actions { position: relative; display: flex; align-items: center; gap: 6px; margin-left: auto; }
+.language { min-height: 34px; margin-right: 6px; font: 12px var(--mono); }
 .export-settings > summary {
   display: flex;
   align-items: center;

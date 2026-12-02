@@ -1,4 +1,5 @@
 function createStringArtControls(query, { page, area, circle, redraw, change }) {
+  const t = I18N.t;
   const $ = (id) => document.getElementById(id);
   const palette = $('thread-palette');
   const inkCount = $('thread-ink-count');
@@ -31,7 +32,7 @@ function createStringArtControls(query, { page, area, circle, redraw, change }) 
       const input = document.createElement('input');
       input.type = 'color';
       input.value = value;
-      input.setAttribute('aria-label', `Farbe für Stift ${i + 1}`);
+      input.setAttribute('aria-label', t('Farbe für Stift {n}', { n: i + 1 }));
       input.addEventListener('change', () => {
         colors[i] = input.value;
         change();
@@ -48,7 +49,7 @@ function createStringArtControls(query, { page, area, circle, redraw, change }) 
 
   function updateControls() {
     actions.hidden = !(active && ready && free);
-    edit.textContent = editing ? 'Bearbeitung beenden' : 'Nägel bearbeiten';
+    edit.textContent = t(editing ? 'Bearbeitung beenden' : 'Nägel bearbeiten');
     edit.setAttribute('aria-pressed', editing);
     add.hidden = remove.hidden = !editing;
     add.disabled = Boolean(drag) || pins.length >= limit;
@@ -56,11 +57,11 @@ function createStringArtControls(query, { page, area, circle, redraw, change }) 
     if (!host) return;
     host.querySelector('.thread-free-info').hidden = !free;
     const status = host.querySelector('.thread-pin-count');
-    const label = pins.length === 1 ? '1 Nagel' : `${pins.length} Nägel`;
+    const label = pins.length === 1 ? t('1 Nagel') : t('{n} Nägel', { n: pins.length });
     if (status.textContent !== label) status.textContent = label;
     const hint = host.querySelector('.thread-pin-hint');
     hint.hidden = !editing && pins.length >= 2;
-    hint.textContent = editing ? 'Klicken setzt einen Nagel, Ziehen verschiebt ihn.' : 'Zum Zeichnen sind mindestens zwei Nägel nötig.';
+    hint.textContent = t(editing ? 'Klicken setzt einen Nagel, Ziehen verschiebt ihn.' : 'Zum Zeichnen sind mindestens zwei Nägel nötig.');
     host.querySelector('.thread-copy-circle').hidden = pins.length > 0;
   }
 
@@ -85,7 +86,7 @@ function createStringArtControls(query, { page, area, circle, redraw, change }) 
       marker.type = 'button';
       marker.className = 'thread-pin';
       marker.dataset.pin = i;
-      marker.setAttribute('aria-label', `Nagel ${i + 1}`);
+      marker.setAttribute('aria-label', t('Nagel {n}', { n: i + 1 }));
       setMarkerPosition(marker, point);
       return marker;
     }));
@@ -232,13 +233,13 @@ function createStringArtControls(query, { page, area, circle, redraw, change }) 
     mount(target) {
       host = target;
       host.innerHTML = `
-        <label class="field">Nagelanordnung
-          <select><option value="kreis">Kreis</option><option value="frei">Frei auf dem Blatt</option></select>
+        <label class="field">${t('Nagelanordnung')}
+          <select><option value="kreis">${t('Kreis')}</option><option value="frei">${t('Frei auf dem Blatt')}</option></select>
         </label>
         <div class="thread-free-info" hidden>
           <p class="thread-pin-count" role="status"></p>
           <p class="thread-pin-hint"></p>
-          <button type="button" class="thread-copy-circle">Kreis übernehmen</button>
+          <button type="button" class="thread-copy-circle">${t('Kreis übernehmen')}</button>
         </div>`;
       const layout = host.querySelector('select');
       layout.value = free ? 'frei' : 'kreis';

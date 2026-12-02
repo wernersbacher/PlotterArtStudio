@@ -1,5 +1,7 @@
 {
   const $ = (id) => document.getElementById(id);
+  const t = I18N.t;
+  I18N.translateTree(document.body);
   const generative = [
     { id: 'truchet', title: 'Truchet-Kacheln', icon: '◔', info: 'Gedrehte Viertelkreise bilden ineinanderlaufende Bänder.' },
     { id: 'flowfield', title: 'Strömungsfeld', icon: '≋', info: 'Linien folgen einem Strömungsfeld und halten dabei Abstand voneinander.' },
@@ -27,7 +29,7 @@
     konturwachstum: ['threshold', 'steps', 'spacing'],
     kanten: ['smooth', 'sensitivity', 'minLen'],
   };
-  const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
+  const number = new Intl.NumberFormat(I18N.locale, { maximumFractionDigits: 2 });
   const pageDefaults = { format: 'a4', orientation: 'hoch', width: 210, height: 297, margin: 12, pen: 'cricut-f', nib: 0.4 };
   const pageKey = 'plotter-studio-page';
   const query = new URLSearchParams(location.search);
@@ -150,9 +152,9 @@
     const focusedNav = active.closest('#modes, #tools');
     const focusedHash = active.hash;
     $('modes').replaceChildren(...Object.entries(modes).map(([id, entry]) =>
-      link(entry.label, `#${id}/${lastTool[id]}`, icon(entry.icon, 'mode-icon'), id === modeId, true)
+      link(t(entry.label), `#${id}/${lastTool[id]}`, icon(entry.icon, 'mode-icon'), id === modeId, true)
     ));
-    $('tools-label').textContent = mode.title;
+    $('tools-label').textContent = t(mode.title);
     $('tools').replaceChildren(...mode.items.map((entry) => {
       let marker = icon(entry.icon || '·', 'tool-icon');
       if (modeId === 'vintage') {
@@ -161,13 +163,13 @@
         marker.alt = '';
         marker.className = 'tool-thumb';
       }
-      return link(entry.title, `#${modeId}/${entry.id}`, marker, entry.id === tool.id, false);
+      return link(t(entry.title), `#${modeId}/${entry.id}`, marker, entry.id === tool.id, false);
     }));
-    $('document-mode').textContent = mode.label;
-    $('document-tool').textContent = tool.title;
-    $('tool-title').textContent = tool.title;
+    $('document-mode').textContent = t(mode.label);
+    $('document-tool').textContent = t(tool.title);
+    $('tool-title').textContent = t(tool.title);
     $('tool-description').hidden = modeId === 'foto';
-    $('tool-description').textContent = tool.info;
+    $('tool-description').textContent = t(tool.info);
     $('photo-preview').hidden = modeId !== 'foto' || !photo;
     if (focusedNav) [...focusedNav.children].find((item) => item.hash === focusedHash)?.focus();
   }
@@ -204,9 +206,9 @@
     $('nib-field').hidden = pageState.pen !== 'eigen';
     const short = Math.min(page.width, page.height);
     const long = Math.max(page.width, page.height);
-    const mat = long <= 292 ? 'Matte 12×12' : short <= 292 && long <= 597 ? 'Matte 12×24' : 'Außerhalb der Cricut-Zeichenfläche';
+    const mat = t(long <= 292 ? 'Matte 12×12' : short <= 292 && long <= 597 ? 'Matte 12×24' : 'Außerhalb der Cricut-Zeichenfläche');
     const status = $('page-status');
-    status.textContent = `${page.width} × ${page.height} mm · Stift ${number.format(page.nib)} mm · ${mat}`;
+    status.textContent = t('{width} × {height} mm · Stift {nib} mm · {mat}', { width: number.format(page.width), height: number.format(page.height), nib: number.format(page.nib), mat });
     status.classList.toggle('mat-note', short > 292 || long > 597);
     if (page.width !== previous?.width || page.height !== previous.height || page.margin !== previous.margin) resizeSheet();
   }
@@ -234,15 +236,15 @@
     if (modeId === 'generativ') {
       host.innerHTML = `
         ${tool.usesSeed === false ? '' : `<section class="inspector-section">
-          <h2>Variation</h2>
-          <label class="field" for="seed">Seed</label>
+          <h2>${t('Variation')}</h2>
+          <label class="field" for="seed">${t('Seed')}</label>
           <div class="seed-row">
             <input id="seed" type="number" step="1" value="${seeds[tool.id]}">
-            <button type="button" id="reroll" title="Tastenkürzel R">Neu würfeln</button>
+            <button type="button" id="reroll" title="${t('Tastenkürzel R')}">${t('Neu würfeln')}</button>
           </div>
-          ${tool.id === 'wellen-text' ? '<label class="field">Relieftext<textarea id="relief-text" rows="3"></textarea></label>' : ''}
+          ${tool.id === 'wellen-text' ? `<label class="field">${t('Relieftext')}<textarea id="relief-text" rows="3"></textarea></label>` : ''}
         </section>`}
-        ${tool.params ? `<section class="inspector-section"><h2>${tool.settingsTitle ?? 'Musterregler'}</h2><div id="generative-controls"></div>
+        ${tool.params ? `<section class="inspector-section"><h2>${t(tool.settingsTitle ?? 'Musterregler')}</h2><div id="generative-controls"></div>
           ${tool.source ? '<p><a id="generative-source" target="_blank" rel="noopener noreferrer"></a></p>' : ''}</section>` : ''}`;
       $('seed')?.addEventListener('change', (event) => changeSeed(event.target.value));
       $('reroll')?.addEventListener('click', reroll);
@@ -253,7 +255,7 @@
           const link = $('generative-source');
           const { href, label } = tool.source(styleState[tool.id]);
           link.href = href;
-          link.textContent = label;
+          link.textContent = t(label);
         };
         styleControls(tool, controls, () => {
           updateSource();
@@ -274,50 +276,50 @@
     } else if (modeId === 'foto') {
       host.innerHTML = `
         <div class="inspector-section photo-file">
-          <button type="button" id="open-image">Foto öffnen …</button>
+          <button type="button" id="open-image">${t('Foto öffnen …')}</button>
           <p id="file-name" class="file-name" role="status" hidden></p>
         </div>
         <div id="photo-controls" hidden>
           <section class="inspector-section" id="photo-layer-order" aria-labelledby="photo-layer-order-title" hidden>
-            <h2 id="photo-layer-order-title">Druckreihenfolge</h2>
-            <p>Von oben nach unten plotten.</p>
+            <h2 id="photo-layer-order-title">${t('Druckreihenfolge')}</h2>
+            <p>${t('Von oben nach unten plotten.')}</p>
             <ol class="layer-order"></ol>
           </section>
           <details class="inspector-section photo-disclosure" id="preprocessing">
-            <summary>Vorverarbeitung <span id="pre-status" class="disclosure-status"></span></summary>
+            <summary>${t('Vorverarbeitung')} <span id="pre-status" class="disclosure-status"></span></summary>
             <div id="pre-toggle"></div>
             <div id="pre-controls"></div>
           </details>
           ${tool.id === 'fadengrafik' ? '<section class="inspector-section" id="thread-layout"></section>' : ''}
           <section class="inspector-section">
             <div class="section-heading">
-              <h2>Stilregler</h2>
-              <button type="button" id="compare-styles">Stile vergleichen</button>
+              <h2>${t('Stilregler')}</h2>
+              <button type="button" id="compare-styles">${t('Stile vergleichen')}</button>
             </div>
             <div id="style-controls"></div>
             <details class="photo-disclosure style-details" id="style-details">
-              <summary>Feineinstellungen</summary>
+              <summary>${t('Feineinstellungen')}</summary>
               <p id="style-info"></p>
               <div id="fine-controls"></div>
             </details>
           </section>
           <details class="inspector-section photo-disclosure" id="color-output">
-            <summary>Farbauszüge &amp; Versatz <span id="color-output-status" class="disclosure-status"></span></summary>
+            <summary>${t('Farbauszüge & Versatz').replace('&', '&amp;')} <span id="color-output-status" class="disclosure-status"></span></summary>
             <div id="color-output-controls"></div>
           </details>
           <details class="inspector-section photo-disclosure" id="photo-placement">
-            <summary>Bildausschnitt</summary>
-            <label class="field">Einpassen
+            <summary>${t('Bildausschnitt')}</summary>
+            <label class="field">${t('Einpassen')}
               <select id="photo-fit">
-                <option value="cover">Zeichenfläche füllen</option>
-                <option value="contain">Ganzes Foto zeigen</option>
+                <option value="cover">${t('Zeichenfläche füllen')}</option>
+                <option value="contain">${t('Ganzes Foto zeigen')}</option>
               </select>
             </label>
-            <button type="button" id="match-photo">Seitenformat ans Foto anpassen</button>
+            <button type="button" id="match-photo">${t('Seitenformat ans Foto anpassen')}</button>
           </details>
         </div>`;
       $('open-image').addEventListener('click', openImage);
-      $('style-info').textContent = tool.info;
+      $('style-info').textContent = t(tool.info);
       $('photo-preview').value = showSource ? 'source' : underlays.has(tool.id) ? 'overlay' : 'plot';
       $('photo-fit').value = photoFit;
       $('photo-fit').addEventListener('change', (event) => {
@@ -342,14 +344,14 @@
       }, ({ presets, rows, reset }) => {
         preControls.replaceChildren(...rows.values(), presets, reset);
       });
-      const updatePreStatus = () => { $('pre-status').textContent = styleState[tool.id].pre ? 'An' : 'Aus'; };
+      const updatePreStatus = () => { $('pre-status').textContent = t(styleState[tool.id].pre ? 'An' : 'Aus'); };
       const updateOutputStatus = () => {
         const enabled = styleState.farbversatz.enabled;
-        $('color-output-status').textContent = enabled ? 'An' : 'Aus';
+        $('color-output-status').textContent = t(enabled ? 'An' : 'Aus');
         if (tool.id === 'sieb') {
-          for (const label of ['Farben', 'Schwarzaufbau']) {
-            const field = host.querySelector(`#style-controls [aria-label="${label}"], #fine-controls [aria-label="${label}"]`);
-            if (field) field.closest('label').hidden = enabled;
+          for (const key of ['mode', 'black']) {
+            const row = host.querySelector(`#style-controls [data-key="${key}"], #fine-controls [data-key="${key}"]`);
+            if (row) row.hidden = enabled;
           }
         }
       };
@@ -384,24 +386,24 @@
     } else {
       host.innerHTML = `
         <section class="inspector-section">
-          <h2>Ausgabe</h2>
-          <label class="field">Stiftfarben
+          <h2>${t('Ausgabe')}</h2>
+          <label class="field">${t('Stiftfarben')}
             <select id="inks">
-              <option value="1">1 Stift</option>
-              <option value="2">2 Stifte</option>
-              <option value="3">3 Stifte</option>
+              <option value="1">${t('1 Stift')}</option>
+              <option value="2">${t('2 Stifte')}</option>
+              <option value="3">${t('3 Stifte')}</option>
             </select>
           </label>
-          <label class="field">Papiervorschau
+          <label class="field">${t('Papiervorschau')}
             <select id="vintage-paper">
-              <option value="vintage">Vintage</option>
-              <option value="white">Weiß</option>
+              <option value="vintage">${t('Vintage')}</option>
+              <option value="white">${t('Weiß')}</option>
             </select>
           </label>
-          <p class="plot-note" id="poster-note" hidden>Feine Schrift kann bei dieser Kombination zulaufen.</p>
+          <p class="plot-note" id="poster-note" hidden>${t('Feine Schrift kann bei dieser Kombination zulaufen.')}</p>
         </section>
         <section class="inspector-section">
-          <h2>Quellvorlagen</h2>
+          <h2>${t('Quellvorlagen')}</h2>
           <ul id="poster-sources" class="sources"></ul>
         </section>`;
       $('inks').value = inkCount;
@@ -419,7 +421,7 @@
       for (const [label, url] of tool.sources) {
         const item = document.createElement('li');
         const anchor = document.createElement('a');
-        anchor.textContent = label;
+        anchor.textContent = t(label);
         anchor.href = url;
         anchor.target = '_blank';
         anchor.rel = 'noopener noreferrer';
@@ -471,7 +473,7 @@
       if (photoRequest === request) setPhoto(image, name);
     }, () => {
       if (photoRequest !== request) return;
-      photoError = `„${file.name}“ konnte nicht als Bild geöffnet werden.`;
+      photoError = t('„{name}“ konnte nicht als Bild geöffnet werden.', { name: file.name });
       if (modeId === 'foto') showPhotoControls();
     }, () => photoRequest === request);
   }
@@ -532,7 +534,7 @@
       canvas.height = Math.round(size.height * ratio);
       canvas.setAttribute('aria-hidden', 'true');
       const label = document.createElement('span');
-      label.textContent = style.title;
+      label.textContent = t(style.title);
       card.append(canvas, label);
       card.addEventListener('click', () => {
         dialog.close();
@@ -571,7 +573,7 @@
   async function render(id) {
     if (modeId === 'foto' && !photo) {
       setResult(undefined);
-      showEmpty('Foto auf das Blatt ziehen oder eine Datei auswählen.', 'Foto öffnen …', openImage);
+      showEmpty(t('Foto auf das Blatt ziehen oder eine Datei auswählen.'), t('Foto öffnen …'), openImage);
       return;
     }
     try {
@@ -587,7 +589,7 @@
           if (tool.render) {
             plot = tool.render(page, seed, params);
           } else {
-            if (!studioP5) showEmpty('Zeichenwerkzeuge werden geladen …');
+            if (!studioP5) showEmpty(t('Zeichenwerkzeuge werden geladen …'));
             const instance = await getStudioP5();
             if (id !== renderId) return;
             plot = generateSketch(instance, tool.id, page, seed, text);
@@ -603,7 +605,7 @@
           const url = URL.createObjectURL(new Blob([poster.svg], { type: 'image/svg+xml' }));
           setResult({ key, poster, url, filename: `${tool.file}-${width}x${height}-${nib}mm-${inkCount}-stift.svg` });
         }
-        $('poster').alt = tool.alt;
+        $('poster').alt = t(tool.alt);
         $('poster-note').hidden = nib <= 5.2 * result.poster.scale / 4.5;
       }
       paint();
@@ -612,7 +614,7 @@
       if (id !== renderId) return;
       console.error(error);
       setResult(undefined);
-      showEmpty(error.message, 'Erneut versuchen', () => queueRender());
+      showEmpty(error.message, t('Erneut versuchen'), () => queueRender());
     }
   }
 
@@ -657,7 +659,7 @@
     const height = Math.max(1, Math.round(plot.h * pixelsPerMm));
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
-    canvas.setAttribute('aria-label', `Plotter-Vorschau · ${tool.title}`);
+    canvas.setAttribute('aria-label', t('Plotter-Vorschau · {title}', { title: t(tool.title) }));
     const ctx = canvas.getContext('2d');
     const drawImage = (image) => {
       const { x0, y0, x1, y1 } = base.clip;
@@ -667,7 +669,7 @@
       ctx.fillStyle = '#fff';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
       drawImage(source);
-      canvas.setAttribute('aria-label', 'Vorschau der Foto-Vorverarbeitung');
+      canvas.setAttribute('aria-label', t('Vorschau der Foto-Vorverarbeitung'));
     } else {
       plot.drawTo(ctx, pixelsPerMm, nib, () => {
         if (!underlay) return;
@@ -736,10 +738,10 @@
     const stats = current.plot?.stats();
     const colors = stats?.layers ?? current.poster.colors.map((color, index) => ({ color, name: `Stift ${index + 1}` }));
     const entries = [
-      ['Pfade und Formen', number.format(stats?.paths ?? current.poster.paths)],
-      ['Stiftfarben', number.format(colors.length)],
+      [t('Pfade und Formen'), number.format(stats?.paths ?? current.poster.paths)],
+      [t('Stiftfarben'), number.format(colors.length)],
     ];
-    if (stats) entries.push(['Zeichenlänge', `${number.format(stats.length / 1000)} m`]);
+    if (stats) entries.push([t('Zeichenlänge'), `${number.format(stats.length / 1000)} m`]);
     $('plot-stats').replaceChildren(...entries.flatMap(([label, value]) => {
       const term = document.createElement('dt');
       term.textContent = label;
@@ -757,22 +759,23 @@
       const row = showOrder ? document.createElement('div') : item;
       const swatch = icon('', 'ink-swatch');
       swatch.style.backgroundColor = color;
-      const label = showOrder ? name.charAt(0).toUpperCase() + name.slice(1) : name;
+      const shown = t(name);
+      const label = showOrder ? shown.charAt(0).toUpperCase() + shown.slice(1) : shown;
       row.append(swatch, document.createTextNode(label));
       if (length !== undefined) {
         const distance = document.createElement('span');
         distance.className = 'ink-length';
         distance.textContent = `${number.format(length / 1000)} m`;
-        item.title = `${number.format(paths)} Pfade`;
+        item.title = t('{n} Pfade', { n: number.format(paths) });
         row.append(distance);
       }
       if (showOrder) {
         row.className = 'layer-order-row';
-        for (const [step, arrow, direction] of [[-1, '↑', 'oben'], [1, '↓', 'unten']]) {
+        for (const [step, arrow, direction] of [[-1, '↑', '{label} nach oben'], [1, '↓', '{label} nach unten']]) {
           const button = document.createElement('button');
           button.type = 'button';
           button.textContent = arrow;
-          button.title = `${label} nach ${direction}`;
+          button.title = t(direction, { label });
           button.setAttribute('aria-label', button.title);
           const target = index + step;
           button.disabled = target < 0 || target >= colors.length;
@@ -817,18 +820,20 @@
     circle: () => photoStringCircle(getPhotoBase().clip, page.nib, styleState.fadengrafik.pins).pins,
     redraw: paint,
     change: () => {
-      const circleCount = $('style-controls')?.querySelector('[aria-label="Randpunkte"]');
-      if (circleCount) circleCount.closest('label').hidden = threadArt.free;
+      const circleCount = $('style-controls')?.querySelector('[data-key="pins"]');
+      if (circleCount) circleCount.hidden = threadArt.free;
       writeUrl();
       queueRender(40);
     },
   });
 
   for (const [id, [width, height, label]] of Object.entries(PAPER)) {
-    $('format').add(new Option(`${label} · ${width} × ${height} mm`, id));
+    $('format').add(new Option(`${t(label)} · ${width} × ${height} mm`, id));
   }
-  $('format').add(new Option('Freie Größe', 'frei'));
-  for (const [id, label] of STIFTE) $('pen').add(new Option(label, id));
+  $('format').add(new Option(t('Freie Größe'), 'frei'));
+  for (const [id, label] of STIFTE) $('pen').add(new Option(t(label), id));
+  $('language').value = I18N.lang;
+  $('language').addEventListener('change', (event) => I18N.setLanguage(event.target.value));
   document.querySelector('.page-settings').addEventListener('submit', (event) => event.preventDefault());
   document.querySelector('.page-settings').addEventListener('change', (event) => {
     const { id, value } = event.target;

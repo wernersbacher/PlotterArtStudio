@@ -9,6 +9,7 @@
     const studioSketches = new Map();
     window.registerPlotSketch = (sketch) => studioSketches.set(sketch.name, sketch);
   </script>
+  <script src="studio/i18n.js" defer></script>
   <script src="p5js/_lib/plot-settings.js" defer></script>
   <script src="p5js/_lib/plot.js" defer></script>
   <script src="p5js/_lib/foto.js" defer></script>
@@ -19,6 +20,9 @@
   <script src="p5js/wellen-text/sketch.js" defer></script>
   <script src="p5js/moire/sketch.js" defer></script>
   <script src="p5js/leiterplatte/boards.js" defer></script>
+  <script src="p5js/leiterplatte/lettering.js" defer></script>
+  <script src="p5js/leiterplatte/plot-cleanup.js" defer></script>
+  <script src="p5js/leiterplatte/poster.js" defer></script>
   <script src="p5js/leiterplatte/sketch.js" defer></script>
   <script src="p5js/siebdruck/sketch.js" defer></script>
   <script src="p5js/siebdruck-filz/sketch.js" defer></script>
@@ -58,6 +62,10 @@
       </div>
     </form>
     <div class="export-actions">
+      <select id="language" class="language" aria-label="Sprache" title="Sprache">
+        <option value="de">DE</option>
+        <option value="en">EN</option>
+      </select>
       <details class="export-settings" id="export-settings">
         <summary aria-label="Export-Einstellungen" title="Export-Einstellungen"><span aria-hidden="true">⚙</span><span class="export-caret" aria-hidden="true"></span></summary>
         <div class="export-menu">

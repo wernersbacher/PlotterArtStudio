@@ -41,7 +41,7 @@ function setupStudioExport(getDrawing) {
     const stem = filename.replace(/\.svg$/i, '');
     const layers = prepareSvgLayers(svg);
     if (!layers) {
-      message.textContent = 'Keine Farbebenen zum Exportieren.';
+      message.textContent = I18N.t('Keine Farbebenen zum Exportieren.');
       message.hidden = false;
       return;
     }
