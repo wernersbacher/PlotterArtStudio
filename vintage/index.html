@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vintage-Poster · Plotter Art</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="../p5js/_lib/plot-settings.js" defer></script>
+  <script src="svg-local.js" defer></script>
+  <script src="posters.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="../p5js/index.html" aria-label="Zur Übersicht der Plotter-Sketches">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 19 19 3M8 21 21 8M3 12l9-9M3 21h18"/></svg>
+        Plotter Art
+      </a>
+      <span class="topbar-section">Vintage-Poster</span>
+    </div>
+  </header>
+
+  <main>
+    <div class="page-heading">
+      <h1>Vintage-Poster</h1>
+      <p>Technische Tafeln für den Stiftplotter</p>
+    </div>
+
+    <div class="workspace">
+      <section class="preview" aria-label="Postervorschau">
+        <div class="stage">
+          <div class="paper" id="paper" data-background="vintage">
+            <img id="poster" src="svg/monza.svg" alt="Monza · Grand-Prix-Strecke und Streckenlayout von 1922" width="420" height="594">
+          </div>
+        </div>
+        <div class="preview-caption">
+          <span id="caption" aria-live="polite">Autodromo Nazionale Monza</span>
+          <span id="plot-description" aria-live="polite">A4 · 210 × 297 mm · Stift 0,4 mm</span>
+        </div>
+      </section>
+
+      <aside class="controls" aria-label="Motive und Plotter-Einstellungen">
+        <section class="motif-controls" aria-labelledby="motifs-title">
+          <h2 id="motifs-title">Motive</h2>
+          <ul class="motifs" id="motifs"></ul>
+        </section>
+
+        <div class="settings">
+          <fieldset class="plot-options">
+            <legend>Plotter</legend>
+            <div class="plot-fields">
+              <label>Format<select id="format"></select></label>
+              <label id="custom-format" hidden>Lange Seite (mm)
+                <input id="format-size" type="number" min="80" max="590" step="1" value="240">
+              </label>
+              <label>Stift<select id="pen"></select></label>
+              <label id="custom-pen" hidden>Strichbreite (mm)
+                <input id="pen-width" type="number" min="0.05" max="3" step="0.01" value="0.4">
+              </label>
+            </div>
+            <p class="plot-note" id="plot-note" aria-live="polite" hidden>Feine Schrift kann bei dieser Kombination zulaufen.</p>
+          </fieldset>
+
+          <fieldset class="paper-options">
+            <legend>Papiervorschau</legend>
+            <div class="choices paper-choices">
+              <label>
+                <input type="radio" name="background" value="vintage" checked>
+                <span><i class="swatch vintage-swatch" aria-hidden="true"></i>Vintage</span>
+              </label>
+              <label>
+                <input type="radio" name="background" value="white">
+                <span><i class="swatch white-swatch" aria-hidden="true"></i>Weiß</span>
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset class="ink-options">
+            <legend>Stiftfarben</legend>
+            <div class="choices ink-choices">
+              <label><input type="radio" name="inks" value="1"><span>1</span></label>
+              <label><input type="radio" name="inks" value="2" checked><span>2</span></label>
+              <label><input type="radio" name="inks" value="3"><span>3</span></label>
+            </div>
+          </fieldset>
+
+          <div class="export">
+            <a class="download" id="download" href="svg/monza.svg" download>
+              SVG herunterladen
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+            </a>
+          </div>
+          <ul class="sources" id="sources" aria-label="Quellvorlagen"></ul>
+        </div>
+      </aside>
+    </div>
+  </main>
+</body>
+</html>

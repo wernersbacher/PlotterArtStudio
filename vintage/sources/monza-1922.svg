@@ -1,0 +1,245 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<!-- Created with Inkscape (http://www.inkscape.org/) -->
+<svg
+   xmlns:xml="http://www.w3.org/XML/1998/namespace"
+   xmlns:dc="http://purl.org/dc/elements/1.1/"
+   xmlns:cc="http://web.resource.org/cc/"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:sodipodi="http://inkscape.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   sodipodi:docname="monza-1922.svg"
+   sodipodi:docbase="/home/io/misc/tracks"
+   inkscape:version="0.41"
+   sodipodi:version="0.32"
+   id="svg2"
+   height="275.00000px"
+   width="550.00000px">
+  <defs
+     id="defs3" />
+  <sodipodi:namedview
+     showborder="true"
+     inkscape:window-y="28"
+     inkscape:window-x="0"
+     inkscape:window-height="924"
+     inkscape:window-width="1280"
+     inkscape:current-layer="layer1"
+     inkscape:document-units="px"
+     inkscape:cy="133.97943"
+     inkscape:cx="282.11446"
+     inkscape:zoom="2.0000000"
+     inkscape:pageshadow="2"
+     inkscape:pageopacity="0.0000000"
+     borderopacity="1.0"
+     bordercolor="#666666"
+     pagecolor="#ffffff"
+     id="base" />
+  <metadata
+     id="metadata4">
+    <rdf:RDF
+       id="RDF5">
+      <cc:Work
+         id="Work6"
+         rdf:about="">
+        <dc:format
+           id="format7">image/svg+xml</dc:format>
+        <dc:type
+           rdf:resource="http://purl.org/dc/dcmitype/StillImage"
+           id="type9" />
+        <cc:license
+           rdf:resource="http://web.resource.org/cc/PublicDomain"
+           id="license7402" />
+        <dc:title
+           id="title7434">Autodromo di Monza 1922</dc:title>
+      </cc:Work>
+      <cc:License
+         id="License7426"
+         rdf:about="http://web.resource.org/cc/PublicDomain">
+        <cc:permits
+           id="permits7428"
+           rdf:resource="http://web.resource.org/cc/Reproduction" />
+        <cc:permits
+           id="permits7430"
+           rdf:resource="http://web.resource.org/cc/Distribution" />
+        <cc:permits
+           id="permits7432"
+           rdf:resource="http://web.resource.org/cc/DerivativeWorks" />
+      </cc:License>
+    </rdf:RDF>
+  </metadata>
+  <g
+     id="layer1"
+     inkscape:groupmode="layer"
+     inkscape:label="Layer 1">
+    <rect
+       height="275"
+       width="550"
+       y="0"
+       x="0"
+       id="rect2851"
+       style="stroke-opacity:1.0000000;stroke-dashoffset:0.0000000;stroke-miterlimit:4.0000000;stroke-width:1.0000000;stroke:none;fill-opacity:1.0000000;fill:#ffffff" />
+    <path
+       style="fill:none;fill-opacity:0.75000000;fill-rule:evenodd;stroke:#ff0000;stroke-width:2.0000384;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4.0000000;stroke-opacity:1.0000000"
+       d="M 316.00209,254.44444 L 125.19841,254.44444 C 94.497824,254.52776 68.097327,231.91068 64.897251,200.09339 L 55.297064,109.34165 C 54.547071,103.69154 53.097026,99.241450 50.346997,94.791370 L 28.896582,60.490703 C 21.913098,49.573831 27.429882,33.256839 42.446845,30.740130 L 70.697366,26.240044 C 77.464146,25.090022 85.030979,27.340065 90.397743,34.790209 L 125.99843,87.591230 C 131.51520,95.724717 136.23196,101.25816 142.84875,107.49161 L 218.20019,179.04299 C 227.01704,187.37649 236.73389,191.40989 249.45081,191.44322 L 412.20393,191.44322 C 429.40010,191.53073 442.74619,205.21849 442.79202,222.00631 C 442.77953,239.11915 428.41674,252.48190 412.30393,252.49441 L 316.10208,252.49441"
+       id="path1353"
+       sodipodi:nodetypes="ccccccccccccccccc" />
+    <path
+       style="fill:none;fill-opacity:0.75000000;fill-rule:evenodd;stroke:#0000ff;stroke-width:2.0000384;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4.0000000;stroke-opacity:1.0000000"
+       d="M 316.05208,252.49441 L 246.75076,252.49441 C 233.73384,252.41107 223.91697,251.02770 212.20009,247.74431 C 185.71624,240.11916 165.33252,215.89370 165.44919,185.86811 C 165.39919,155.57587 186.74959,130.58372 212.70009,124.39193 C 224.01698,121.17520 235.53387,119.85852 247.25077,119.89185 L 461.30488,121.64188 C 473.38846,121.59188 483.97198,123.24191 495.75554,126.54197 C 525.01445,135.36715 541.97309,161.49265 542.03144,187.61815 C 542.05643,215.91036 524.48110,241.40251 495.30554,249.69435 C 483.85532,252.89441 472.55510,254.44444 460.80487,254.49445 L 316.05208,254.44444"
+       id="path2113"
+       sodipodi:nodetypes="cccccccccccc" />
+    <path
+       sodipodi:nodetypes="cc"
+       id="path8194"
+       d="M 274.97755,49.891620 L 324.94202,49.891620"
+       style="fill:none;fill-opacity:0.75000000;fill-rule:evenodd;stroke:#ff0000;stroke-width:2.0000000;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4.0000000;stroke-opacity:1.0000000" />
+    <path
+       sodipodi:nodetypes="cc"
+       id="path8954"
+       d="M 274.91689,75.073601 L 325.00267,75.073601"
+       style="fill:none;fill-opacity:0.75000000;fill-rule:evenodd;stroke:#0000ff;stroke-width:2.0000000;stroke-linecap:butt;stroke-linejoin:miter;stroke-miterlimit:4.0000000;stroke-opacity:1.0000000" />
+    <text
+       id="text9714"
+       y="54.366493"
+       x="333.33792"
+       style="font-size:12.000000;font-style:normal;font-weight:normal;fill:#000000;fill-opacity:1.0000000;stroke:none;stroke-width:1.0000000px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1.0000000;font-family:Bitstream Vera Sans"
+       xml:space="preserve"><tspan
+         y="54.366493"
+         x="333.33792"
+         id="tspan9716"
+         sodipodi:role="line">Pista stradale (5500 m)</tspan></text>
+    <text
+       id="text9718"
+       y="79.280708"
+       x="334.36829"
+       style="font-size:12.000000;font-style:normal;font-weight:normal;fill:#000000;fill-opacity:1.0000000;stroke:none;stroke-width:1.0000000px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1.0000000;font-family:Bitstream Vera Sans"
+       xml:space="preserve"><tspan
+         y="79.280708"
+         x="334.36829"
+         id="tspan9720"
+         sodipodi:role="line">Anello di alta velocità (4500 m)</tspan></text>
+    <text
+       id="text10577"
+       y="18.392513"
+       x="6.9696698"
+       style="font-size:12.000000;font-style:normal;font-weight:normal;fill:#000000;fill-opacity:1.0000000;stroke:none;stroke-width:1.0000000px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1.0000000;font-family:Bitstream Vera Sans"
+       xml:space="preserve"><tspan
+         y="18.392513"
+         x="6.9696698"
+         id="tspan10579"
+         sodipodi:role="line">curve di Lesmo</tspan></text>
+    <text
+       id="text10581"
+       y="97.892509"
+       x="6.9696698"
+       style="font-size:12.000000;font-style:normal;font-weight:normal;fill:#000000;fill-opacity:1.0000000;stroke:none;stroke-width:1.0000000px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1.0000000;font-family:Bitstream Vera Sans"
+       xml:space="preserve"><tspan
+         y="97.892509"
+         x="6.9696698"
+         id="tspan10583"
+         sodipodi:role="line">curva</tspan><tspan
+         y="109.89251"
+         x="6.9696698"
+         id="tspan10585"
+         sodipodi:role="line"> della</tspan><tspan
+         y="121.89251"
+         x="6.9696698"
+         id="tspan10587"
+         sodipodi:role="line">Roggia</tspan></text>
+    <text
+       id="text10589"
+       y="88.392509"
+       x="137.46967"
+       style="font-size:12.000000;font-style:normal;font-weight:normal;fill:#000000;fill-opacity:1.0000000;stroke:none;stroke-width:1.0000000px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1.0000000;font-family:Bitstream Vera Sans"
+       xml:space="preserve"><tspan
+         y="88.392509"
+         x="137.46967"
+         id="tspan10591"
+         sodipodi:role="line">curva del</tspan><tspan
+         y="100.39251"
+         x="137.46967"
+         id="tspan10593"
+         sodipodi:role="line">  Serraglio</tspan></text>
+    <text
+       id="text10595"
+       y="236.39252"
+       x="33.969669"
+       style="font-size:12.000000;font-style:normal;font-weight:normal;fill:#000000;fill-opacity:1.0000000;stroke:none;stroke-width:1.0000000px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1.0000000;font-family:Bitstream Vera Sans"
+       xml:space="preserve"><tspan
+         y="236.39252"
+         x="33.969669"
+         id="tspan10597"
+         sodipodi:role="line">curva</tspan><tspan
+         y="248.39252"
+         x="33.969669"
+         id="tspan10599"
+         sodipodi:role="line">Grande</tspan></text>
+    <text
+       id="text10601"
+       y="158.89252"
+       x="86.969673"
+       style="font-size:12.000000;font-style:normal;font-weight:normal;fill:#000000;fill-opacity:1.0000000;stroke:none;stroke-width:1.0000000px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1.0000000;font-family:Bitstream Vera Sans"
+       xml:space="preserve"><tspan
+         y="158.89252"
+         x="86.969673"
+         id="tspan10603"
+         sodipodi:role="line">sopraelevata</tspan><tspan
+         y="170.89252"
+         x="86.969673"
+         id="tspan10605"
+         sodipodi:role="line">      nord</tspan></text>
+    <text
+       id="text10607"
+       y="168.89252"
+       x="224.96967"
+       style="font-size:12.000000;font-style:normal;font-weight:normal;fill:#000000;fill-opacity:1.0000000;stroke:none;stroke-width:1.0000000px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1.0000000;font-family:Bitstream Vera Sans"
+       xml:space="preserve"><tspan
+         y="168.89252"
+         x="224.96967"
+         id="tspan10609"
+         sodipodi:role="line">curva del</tspan><tspan
+         y="180.89252"
+         x="224.96967"
+         id="tspan10611"
+         sodipodi:role="line"> Vialone</tspan></text>
+    <text
+       id="text10613"
+       y="210.39252"
+       x="446.46967"
+       style="font-size:12.000000;font-style:normal;font-weight:normal;fill:#000000;fill-opacity:1.0000000;stroke:none;stroke-width:1.0000000px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1.0000000;font-family:Bitstream Vera Sans"
+       xml:space="preserve"><tspan
+         y="210.39252"
+         x="446.46967"
+         id="tspan10615"
+         sodipodi:role="line">curva</tspan><tspan
+         y="222.39252"
+         x="446.46967"
+         id="tspan10617"
+         sodipodi:role="line"> sud</tspan></text>
+    <text
+       id="text10619"
+       y="158.89252"
+       x="445.46967"
+       style="font-size:12.000000;font-style:normal;font-weight:normal;fill:#000000;fill-opacity:1.0000000;stroke:none;stroke-width:1.0000000px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1.0000000;font-family:Bitstream Vera Sans"
+       xml:space="preserve"><tspan
+         y="158.89252"
+         x="445.46967"
+         id="tspan10621"
+         sodipodi:role="line">sopraelevata</tspan><tspan
+         y="170.89252"
+         x="445.46967"
+         id="tspan10623"
+         sodipodi:role="line">        sud</tspan></text>
+    <text
+       id="text10627"
+       y="29.215736"
+       x="274.52942"
+       style="font-size:12.000000;font-style:normal;font-weight:normal;fill:#000000;fill-opacity:1.0000000;stroke:none;stroke-width:1.0000000px;stroke-linecap:butt;stroke-linejoin:miter;stroke-opacity:1.0000000;font-family:Bitstream Vera Sans"
+       xml:space="preserve"><tspan
+         y="29.215736"
+         x="274.52942"
+         id="tspan10629"
+         sodipodi:role="line">AUTODROMO DI MONZA (1922)</tspan></text>
+  </g>
+</svg>
