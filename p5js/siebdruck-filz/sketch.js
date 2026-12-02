@@ -15,13 +15,14 @@ plotSketch({
   width: 200,
   height: 200,
   penWidth: PEN,
-  generate(plot) {
+  usesPenWidth: true,
+  generate(plot, { radians, noise, constrain, map, random }, { penWidth }) {
     const { x0, y0, x1, y1 } = plot.clip;
     const cx = (x0 + x1) / 2;
     const cy = (y0 + y1) / 2;
-    const maxR = PEN; // größter Punktradius auf Papier
-    const minR = PEN / 2; // Radius beim Antippen
-    const spacing = maxR * 2 * 1.05; // Rasterweite: volle Punkte berühren sich fast
+    const maxR = penWidth; // größter Punktradius auf Papier
+    const minR = penWidth / 2; // Radius beim Antippen
+    const spacing = Math.max(PEN, maxR) * 2 * 1.05;
 
     const inks = [
       { layer: 'orange', color: '#e4572e', angle: radians(15), off: 0 },
@@ -49,7 +50,7 @@ plotSketch({
             // Kleiner als ein Antippen: mit passender Wahrscheinlichkeit antippen
             if (random() < (r / minR) ** 2) plot.circle(x, y, 0.15);
           } else {
-            plot.circle(x, y, Math.max(r - PEN / 2, 0.15));
+            plot.circle(x, y, Math.max(r - minR, 0.15));
           }
         }
       }

@@ -26,6 +26,11 @@ class Plot {
     if (pts.length < 2) return;
     const p = pts.map((q) => [q[0], q[1]]);
     if (closed) p.push([p[0][0], p[0][1]]);
+    const { x0, y0, x1, y1 } = this.clip;
+    if (p.every(([x, y]) => x >= x0 && x <= x1 && y >= y0 && y <= y1)) {
+      this.current.paths.push(p);
+      return;
+    }
     for (const part of clipPolyline(p, this.clip)) this.current.paths.push(part);
   }
 
@@ -75,14 +80,24 @@ class Plot {
     let paths = 0;
     let length = 0;
     const perLayer = [];
+    const layers = [];
     for (const l of this.layers.values()) {
       let len = 0;
-      for (const p of l.paths) for (let i = 1; i < p.length; i++) len += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+      for (const p of l.paths) {
+        for (let i = 1; i < p.length; i++) {
+          const dx = p[i][0] - p[i - 1][0];
+          const dy = p[i][1] - p[i - 1][1];
+          len += Math.sqrt(dx * dx + dy * dy);
+        }
+      }
       paths += l.paths.length;
       length += len;
-      if (l.paths.length) perLayer.push(`${l.name}: ${l.paths.length} Pfade, ${(len / 1000).toFixed(1)} m`);
+      if (l.paths.length) {
+        perLayer.push(`${l.name}: ${l.paths.length} Pfade, ${(len / 1000).toFixed(1)} m`);
+        layers.push({ name: l.name, color: l.color, paths: l.paths.length, length: len });
+      }
     }
-    return { paths, length, perLayer };
+    return { paths, length, perLayer, layers };
   }
 
   render(penWidth) {
@@ -106,13 +121,13 @@ class Plot {
 
   // Zeichnet in einen normalen Canvas-2D-Kontext (ohne p5), scale = Pixel pro mm.
   // underlay(ctx) (optional) wird nach dem weißen Hintergrund gezeichnet.
-  drawTo(ctx, scale, penWidth, underlay) {
+  drawTo(ctx, scale, penWidth, underlay, minPixels = 1) {
     ctx.save();
     ctx.fillStyle = '#fff';
     ctx.fillRect(0, 0, this.w * scale, this.h * scale);
     if (underlay) underlay(ctx);
     ctx.scale(scale, scale);
-    ctx.lineWidth = Math.max(penWidth, 1 / scale);
+    ctx.lineWidth = Math.max(penWidth, minPixels / scale);
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
     for (const l of this.layers.values()) {
@@ -207,7 +222,12 @@ function clipPolyline(pts, c) {
 //   Tasten: r = neuer Zufalls-Seed, s = SVG speichern.
 //   ?seed=123 in der URL reproduziert ein Bild.
 //   onKey(key) (optional): eigene Tasten; gibt true zurück, wenn neu gerechnet werden soll.
-function plotSketch({ name, width = 200, height = 200, margin = 15, penWidth = 0.4, generate, onKey }) {
+function plotSketch(sketch) {
+  if (window.registerPlotSketch) {
+    window.registerPlotSketch(sketch);
+    return;
+  }
+  const { name, width = 200, height = 200, margin = 15, penWidth = 0.4, generate, onKey } = sketch;
   let plot;
   const fromUrl = new URLSearchParams(location.search).get('seed');
   let seed = fromUrl !== null ? parseInt(fromUrl, 10) : Math.floor(Math.random() * 1e6);
@@ -219,7 +239,7 @@ function plotSketch({ name, width = 200, height = 200, margin = 15, penWidth = 0
     randomSeed(seed);
     noiseSeed(seed);
     plot = new Plot(width, height, margin);
-    generate(plot);
+    generate(plot, window, { penWidth });
     const params = new URLSearchParams(location.search);
     params.set('seed', seed);
     history.replaceState(null, '', `?${params}`);

@@ -18,11 +18,12 @@ function downscaleImage(src, maxSide) {
 }
 
 // Lädt eine Bilddatei, merkt sie sich und ruft done(canvas, dateiname) auf.
-function loadImageFile(file, done) {
+function loadImageFile(file, done, failed, latest = () => true) {
   const url = URL.createObjectURL(file);
   const im = new Image();
   im.onload = () => {
     URL.revokeObjectURL(url);
+    if (!latest()) return;
     const c = downscaleImage(im, 1600);
     try {
       const data = downscaleImage(c, 1200).toDataURL('image/jpeg', 0.9);
@@ -31,6 +32,10 @@ function loadImageFile(file, done) {
       console.warn('Foto konnte nicht gemerkt werden', e);
     }
     done(c, file.name);
+  };
+  im.onerror = () => {
+    URL.revokeObjectURL(url);
+    failed?.();
   };
   im.src = url;
 }
@@ -101,7 +106,7 @@ class PlotImage {
   }
 
   // Farbe an (x, y), bilinear interpoliert -> [r, g, b]
-  rgb(x, y) {
+  rgb(x, y, out = [0, 0, 0]) {
     const fx = Math.min(Math.max((x - this.rect.x0) * this.k - 0.5, 0), this.w - 1);
     const fy = Math.min(Math.max((y - this.rect.y0) * this.k - 0.5, 0), this.h - 1);
     const ix = Math.min(Math.floor(fx), this.w - 2);
@@ -113,7 +118,6 @@ class PlotImage {
     const i10 = i00 + this.w * 3;
     const i11 = i10 + 3;
     const px = this.px;
-    const out = [0, 0, 0];
     for (let c = 0; c < 3; c++) {
       out[c] = (px[i00 + c] * (1 - tx) + px[i01 + c] * tx) * (1 - ty) + (px[i10 + c] * (1 - tx) + px[i11 + c] * tx) * ty;
     }
@@ -124,12 +128,13 @@ class PlotImage {
   rgbAvg(x, y, r) {
     const n = Math.max(1, Math.min(8, Math.round(r * this.k)));
     const out = [0, 0, 0];
+    const sample = [0, 0, 0];
     for (let i = 0; i < n; i++) {
       for (let j = 0; j < n; j++) {
-        const c = this.rgb(x - r + ((i + 0.5) * 2 * r) / n, y - r + ((j + 0.5) * 2 * r) / n);
-        out[0] += c[0];
-        out[1] += c[1];
-        out[2] += c[2];
+        this.rgb(x - r + ((i + 0.5) * 2 * r) / n, y - r + ((j + 0.5) * 2 * r) / n, sample);
+        out[0] += sample[0];
+        out[1] += sample[1];
+        out[2] += sample[2];
       }
     }
     return out.map((v) => v / (n * n));
@@ -158,8 +163,10 @@ class PlotImage {
 //   o.bright   -1..1, o.contrast Faktor (1 = neutral), o.gamma (> 1 hellt auf)
 //   o.levels   Anzahl Tonstufen (0 = stufenlos, 2 = Schwarz/Weiß)
 function preprocessImage(img, o) {
-  let px = Float32Array.from(img.px);
   const rpx = Math.round(o.blur * img.k);
+  const lv = o.levels >= 2 ? o.levels - 1 : 0;
+  if (!rpx && !o.gray && !o.bright && o.contrast === 1 && o.gamma === 1 && !lv) return img;
+  let px = Float32Array.from(img.px);
   if (rpx > 0) {
     for (let pass = 0; pass < 2; pass++) {
       px = boxBlur(px, img.w, img.h, rpx, true);
@@ -167,10 +174,10 @@ function preprocessImage(img, o) {
     }
   }
   const inv = 1 / o.gamma;
-  const lv = o.levels >= 2 ? o.levels - 1 : 0;
   const tone = (v) => {
     v = (v - 0.5) * o.contrast + 0.5 + o.bright;
-    v = Math.pow(Math.min(Math.max(v, 0), 1), inv);
+    v = Math.min(Math.max(v, 0), 1);
+    if (inv !== 1) v = Math.pow(v, inv);
     return lv ? Math.round(v * lv) / lv : v;
   };
   for (let j = 0; j < px.length; j += 3) {

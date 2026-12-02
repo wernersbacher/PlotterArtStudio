@@ -7,13 +7,14 @@ plotSketch({
   width: 200,
   height: 200,
   penWidth: 0.4,
-  generate(plot) {
+  usesPenWidth: true,
+  generate(plot, { radians, noise, constrain, map }, { penWidth }) {
     const { x0, y0, x1, y1 } = plot.clip;
     const cx = (x0 + x1) / 2;
     const cy = (y0 + y1) / 2;
     const spacing = 4; // Rasterweite in mm
     const maxR = spacing * 0.48;
-    const pitch = 0.4; // Spiralabstand ≈ Strichbreite
+    const pitch = penWidth; // Spiralabstand ≈ Strichbreite
 
     const inks = [
       { layer: 'orange', color: '#e4572e', angle: radians(15), off: 0 },

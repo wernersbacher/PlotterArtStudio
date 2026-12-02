@@ -23,7 +23,7 @@ plotSketch({
     history.replaceState(null, '', `?${p}`);
     return true;
   },
-  generate(plot) {
+  generate(plot, { random, floor, createGraphics, BOLD, CENTER, BLUR }, { text = TEXT }) {
     const { x0, y0, x1, y1 } = plot.clip;
     const cx = (x0 + x1) / 2;
 
@@ -50,7 +50,7 @@ plotSketch({
     g.textFont('Arial Black'); // p5 setzt den Namen in Anführungszeichen, daher keine Liste
     g.textStyle(BOLD);
     g.textAlign(CENTER, CENTER);
-    const rows = TEXT.split('|');
+    const rows = text.split('|');
     g.textSize(100);
     const widest = Math.max(...rows.map((r) => g.textWidth(r)));
     // Breite: ca. 85 % des sichtbaren Bereichs vorne; Höhe: in der Tiefe gestreckt,

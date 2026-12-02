@@ -18,6 +18,7 @@ const STILE = [
   // -------------------------------------------------------------------------
   {
     id: 'sieb',
+    usesPenWidth: () => true,
     title: 'Siebdruck / Halbton',
     info: 'Farbauszüge als Punktraster mit gedrehtem Rasterwinkel je Farbe. Punktfläche ~ Farbanteil.',
     params: [
@@ -443,6 +444,7 @@ const STILE = [
   // -------------------------------------------------------------------------
   {
     id: 'flaechen',
+    usesPenWidth: ({ muster }) => muster === 'mix' || muster === 'punkte',
     title: 'Flächen-Muster',
     info: 'Das Foto wird in Tonstufen zerlegt; jede Stufe wird mit einem Muster gefüllt, dunklere Stufen dichter. Optional mit Umrissen. Glätten/Weichzeichnen ergibt ruhigere Flächen.',
     params: [

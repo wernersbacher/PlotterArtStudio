@@ -35,19 +35,6 @@ function penName() {
   return t && t[2] !== null ? t[1] : `eigener Stift (${String(state.stift.breite).replace('.', ',')})`;
 }
 
-const VOR = {
-  id: 'vor',
-  params: [
-    { key: 'gray', label: 'Graustufen', type: 'check', value: false },
-    { key: 'levels', label: 'Tonstufen', type: 'select', value: 0, options: [[0, 'stufenlos'], [2, '2 (Schwarz/Weiß)'], [3, '3'], [4, '4'], [5, '5'], [6, '6'], [8, '8']] },
-    { key: 'blur', label: 'Weichzeichnen', type: 'range', min: 0, max: 4, step: 0.1, value: 0, unit: 'mm' },
-    { key: 'bright', label: 'Helligkeit', type: 'range', min: -0.5, max: 0.5, step: 0.01, value: 0 },
-    { key: 'contrast', label: 'Kontrast', type: 'range', min: 0.3, max: 3, step: 0.05, value: 1 },
-    { key: 'gamma', label: 'Gamma (höher = heller)', type: 'range', min: 0.3, max: 3, step: 0.05, value: 1 },
-  ],
-};
-
-
 const SECTIONS = [FORMAT, STIFT, VOR, ...STILE];
 const state = {}; // bereich -> { key: wert }
 
@@ -60,17 +47,6 @@ const views = {}; // stil -> DOM-Elemente
 
 // ---------------------------------------------------------------------------
 // Einstellungen <-> URL
-
-function parseValue(def, s) {
-  if (def.type === 'check') return s === '1' || s === 'true';
-  if (def.type === 'select') {
-    const hit = def.options.find((o) => String(o[0]) === s);
-    return hit ? hit[0] : def.value;
-  }
-  const v = parseFloat(s);
-  if (!isFinite(v)) return def.value;
-  return def.type === 'seed' ? Math.round(v) : Math.min(Math.max(v, def.min), def.max);
-}
 
 function initState() {
   const q = new URLSearchParams(location.search);
@@ -98,172 +74,7 @@ function writeUrl() {
 // ---------------------------------------------------------------------------
 // Regler
 
-function fmtNum(v, step) {
-  const dec = step < 1 ? Math.min(3, String(step).split('.')[1]?.length || 0) : 0;
-  return Number(v).toFixed(dec);
-}
-
-// Presets: pro Bereich benannte Einstellungen, im localStorage gespeichert.
-const PRESET_KEY = 'plot-foto-presets';
-const selectedPreset = {}; // bereich -> zuletzt gewähltes Preset
-
-function loadPresets() {
-  try {
-    return JSON.parse(localStorage.getItem(PRESET_KEY)) || {};
-  } catch (e) {
-    return {};
-  }
-}
-
-function savePresets(all) {
-  try {
-    localStorage.setItem(PRESET_KEY, JSON.stringify(all));
-  } catch (e) {
-    alert('Preset konnte nicht gespeichert werden: ' + e.message);
-  }
-}
-
-function buildPresetBar(sec, el, onChange) {
-  const bar = document.createElement('div');
-  bar.className = 'presets';
-  const presets = loadPresets()[sec.id] || {};
-  const names = Object.keys(presets).sort((a, b) => a.localeCompare(b, 'de'));
-  const cur = selectedPreset[sec.id];
-  bar.innerHTML =
-    `<select><option value="">Preset …</option>${names
-      .map((n) => `<option${n === cur ? ' selected' : ''}>${n.replace(/</g, '&lt;')}</option>`)
-      .join('')}</select>` +
-    `<button type="button" class="p-save">speichern</button><button type="button" class="p-del">löschen</button>`;
-  const sel = bar.querySelector('select');
-  bar.querySelector('.p-del').disabled = !cur || !presets[cur];
-
-  sel.addEventListener('change', () => {
-    const name = sel.value;
-    selectedPreset[sec.id] = name || undefined;
-    if (name && presets[name]) {
-      for (const def of sec.params) {
-        const s = presets[name][def.key];
-        state[sec.id][def.key] = s === undefined ? def.value : parseValue(def, String(s));
-      }
-      writeUrl();
-      onChange(null);
-    }
-    buildControls(sec, el, onChange);
-  });
-
-  bar.querySelector('.p-save').addEventListener('click', () => {
-    const name = (prompt('Name für das Preset:', selectedPreset[sec.id] || '') || '').trim();
-    if (!name) return;
-    const all = loadPresets();
-    all[sec.id] = all[sec.id] || {};
-    if (all[sec.id][name] && name !== selectedPreset[sec.id] && !confirm(`Preset „${name}“ überschreiben?`)) return;
-    all[sec.id][name] = { ...state[sec.id] };
-    savePresets(all);
-    selectedPreset[sec.id] = name;
-    buildControls(sec, el, onChange);
-  });
-
-  bar.querySelector('.p-del').addEventListener('click', () => {
-    const name = selectedPreset[sec.id];
-    if (!name || !confirm(`Preset „${name}“ löschen?`)) return;
-    const all = loadPresets();
-    if (all[sec.id]) delete all[sec.id][name];
-    savePresets(all);
-    selectedPreset[sec.id] = undefined;
-    buildControls(sec, el, onChange);
-  });
-  return bar;
-}
-
-function buildControls(sec, el, onChange) {
-  el.innerHTML = '';
-  el.appendChild(buildPresetBar(sec, el, onChange));
-  const conditional = [];
-  const refresh = () => {
-    for (const [r, d] of conditional) r.style.display = d.showIf(state[sec.id]) ? '' : 'none';
-  };
-  for (const def of sec.params) {
-    const row = document.createElement('label');
-    row.className = 'ctl ctl-' + def.type;
-    const v = state[sec.id][def.key];
-    let apply; // setzt die Anzeige auf einen Wert
-    const mark = () => row.classList.toggle('changed', state[sec.id][def.key] !== def.value);
-    const set = (val) => {
-      state[sec.id][def.key] = val;
-      mark();
-      refresh();
-      writeUrl();
-      onChange(def.key);
-    };
-
-    if (def.type === 'range') {
-      row.innerHTML = `<span class="lbl">${def.label}</span><input type="range" min="${def.min}" max="${def.max}" step="${def.step}" value="${v}"><span class="val"></span>`;
-      const inp = row.querySelector('input');
-      const out = row.querySelector('.val');
-      const show = () => (out.textContent = fmtNum(inp.value, def.step) + (def.unit ? ' ' + def.unit : ''));
-      show();
-      apply = (val) => {
-        inp.value = val;
-        show();
-      };
-      inp.addEventListener('input', () => {
-        show();
-        set(parseFloat(inp.value));
-      });
-    } else if (def.type === 'select') {
-      row.innerHTML = `<span class="lbl">${def.label}</span><select>${def.options
-        .map((o) => `<option value="${o[0]}"${o[0] === v ? ' selected' : ''}>${o[1]}</option>`)
-        .join('')}</select>`;
-      const sel = row.querySelector('select');
-      apply = (val) => (sel.value = String(val));
-      sel.addEventListener('change', () => set(parseValue(def, sel.value)));
-    } else if (def.type === 'check') {
-      row.innerHTML = `<input type="checkbox"${v ? ' checked' : ''}><span>${def.label}</span>`;
-      const cb = row.querySelector('input');
-      apply = (val) => (cb.checked = val);
-      cb.addEventListener('change', () => set(cb.checked));
-    } else if (def.type === 'seed') {
-      row.innerHTML = `<span class="lbl">${def.label}</span><input type="number" value="${v}"><button type="button">würfeln</button>`;
-      const inp = row.querySelector('input');
-      apply = (val) => (inp.value = val);
-      inp.addEventListener('change', () => set(parseValue(def, inp.value)));
-      row.querySelector('button').addEventListener('click', (e) => {
-        e.preventDefault();
-        inp.value = Math.floor(Math.random() * 1e6);
-        set(parseInt(inp.value, 10));
-      });
-    }
-
-    // ↺ setzt nur diesen Regler zurück (sichtbar, wenn vom Standard abweichend)
-    const one = document.createElement('button');
-    one.type = 'button';
-    one.className = 'one';
-    one.title = 'Standard: ' + def.value;
-    one.textContent = '↺';
-    one.addEventListener('click', (e) => {
-      e.preventDefault();
-      apply(def.value);
-      set(def.value);
-    });
-    row.appendChild(one);
-    mark();
-    if (def.showIf) conditional.push([row, def]);
-    el.appendChild(row);
-  }
-  refresh();
-  const reset = document.createElement('button');
-  reset.type = 'button';
-  reset.className = 'reset';
-  reset.textContent = 'alle zurücksetzen';
-  reset.addEventListener('click', () => {
-    for (const def of sec.params) state[sec.id][def.key] = def.value;
-    selectedPreset[sec.id] = undefined;
-    writeUrl();
-    buildControls(sec, el, onChange);
-    onChange(null);
-  });
-  el.appendChild(reset);
-}
+const buildControls = createParameterControls(state, writeUrl);
 
 // ---------------------------------------------------------------------------
 // Rechnen (entprellt, damit Regler flüssig bleiben)
@@ -293,16 +104,8 @@ function updateBase() {
     name = short === long ? label : `${label} ${quer ? 'quer' : 'hoch'}`;
   }
   const m = Math.min(f.margin, width / 2 - 5, height / 2 - 5);
-  let clip = { x0: m, y0: m, x1: width - m, y1: height - m };
-  if (f.paper !== 'frei' && f.fit === 'contain') {
-    // Zeichenbereich auf das Seitenverhältnis des Fotos verkleinern (mittig)
-    const cw = clip.x1 - clip.x0;
-    const ch = clip.y1 - clip.y0;
-    const w = Math.min(cw, ch * a);
-    const h = w / a;
-    clip = { x0: (width - w) / 2, y0: (height - h) / 2, x1: (width + w) / 2, y1: (height + h) / 2 };
-  }
-  dims = { width, height, margin: m, clip, name };
+  dims = { width, height, margin: m, name };
+  dims.clip = photoClip(foto, dims, f.paper === 'frei' ? 'cover' : f.fit);
   rawImg = new PlotImage(foto, dims.clip);
   updateFormatInfo();
   updatePre();
@@ -329,10 +132,8 @@ function updateStil(st) {
   if (!dims) return;
   const p = { ...state[st.id], pen: penWidth() };
   const img = p.pre === false ? rawImg : preImg;
-  const plot = new Plot(dims.width, dims.height, dims.margin);
-  plot.clip = { ...dims.clip };
   const t0 = performance.now();
-  st.generate(plot, img, p, makeRng(p.seed ?? 1));
+  const plot = generatePhotoStyle(st, img, dims, p);
   results[st.id] = { plot, img, ms: performance.now() - t0 };
   drawStil(st);
 }
@@ -382,18 +183,10 @@ function drawStil(st) {
     g.globalAlpha = 1;
   });
 
-  const layers = [...res.plot.layers.values()].filter((l) => l.paths.length);
-  let total = 0;
-  let paths = 0;
-  const rows = layers.map((l) => {
-    let len = 0;
-    for (const q of l.paths) for (let i = 1; i < q.length; i++) len += Math.hypot(q[i][0] - q[i - 1][0], q[i][1] - q[i - 1][1]);
-    total += len;
-    paths += l.paths.length;
-    return `<span class="pen"><i style="background:${l.color}"></i>${l.name}: ${fmtLen(len)}</span>`;
-  });
+  const { length, paths, layers } = res.plot.stats();
+  const rows = layers.map((l) => `<span class="pen"><i style="background:${l.color}"></i>${l.name}: ${fmtLen(l.length)}</span>`);
   v.stats.innerHTML =
-    `<div class="big">≈ ${fmtLen(total)} Stift · ${paths.toLocaleString('de-DE')} Pfade</div>` +
+    `<div class="big">≈ ${fmtLen(length)} Stift · ${paths.toLocaleString('de-DE')} Pfade</div>` +
     `<div>${rows.join(' ')}</div>` +
     `<div class="small">${dims.name}, ${dims.width}×${dims.height} mm · ${penName()} · ${Math.round(res.ms)} ms</div>`;
 }

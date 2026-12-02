@@ -1,0 +1,703 @@
+{
+  const $ = (id) => document.getElementById(id);
+  const generative = [
+    { id: 'truchet', title: 'Truchet-Kacheln', icon: '◔', info: 'Gedrehte Viertelkreise bilden ineinanderlaufende Bänder.' },
+    { id: 'flowfield', title: 'Strömungsfeld', icon: '≋', info: 'Linien folgen einem Strömungsfeld und halten dabei Abstand voneinander.' },
+    { id: 'wellen', title: 'Interferenzwellen', icon: '∿', info: 'Mehrere Wellenzentren lenken horizontale Linien aus.' },
+    { id: 'wellen-text', title: 'Textrelief', icon: 'T', info: 'Wellenlinien heben den Text als Relief aus dem Papier.' },
+    { id: 'moire', title: 'Moiré', icon: '◎', info: 'Versetzte Kreise in zwei Farben überlagern sich zu einem Moiré-Muster.' },
+    { id: 'siebdruck', title: 'Siebdruck', icon: '⁙', info: 'Zwei gedrehte Raster aus spiralgefüllten Halbtonpunkten.' },
+    { id: 'siebdruck-filz', title: 'Siebdruck · Filzstift', icon: '⠿', info: 'Halbtonpunkte als kleine Kreise. Für volle Punkte eignet sich das Profil „Filzstift dick (1,5)“.' },
+  ];
+  const modes = {
+    generativ: { label: 'Generativ', title: 'Muster', icon: '◩', items: generative },
+    foto: { label: 'Foto', title: 'Foto-Stile', icon: '▧', items: STILE },
+    vintage: { label: 'Vintage', title: 'Motive', icon: '▤', items: posters.map((poster) => ({ ...poster, id: poster.file, info: poster.caption })) },
+  };
+  const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
+  const pageDefaults = { format: 'a4', orientation: 'hoch', width: 210, height: 297, margin: 12, pen: 'cricut-f', nib: 0.4 };
+  const pageKey = 'plotter-studio-page';
+  const query = new URLSearchParams(location.search);
+  const sections = [VOR, ...STILE];
+  const styleState = Object.fromEntries(sections.map(({ id, params }) => [id, Object.fromEntries(params.map((def) => {
+    const raw = query.get(`${id}.${def.key}`);
+    return [def.key, raw === null ? def.value : parseValue(def, raw)];
+  }))]));
+  const styleControls = createParameterControls(styleState, writeUrl, 'change');
+  const lastTool = Object.fromEntries(Object.entries(modes).map(([id, mode]) => [id, mode.items[0].id]));
+  const seeds = Object.fromEntries(generative.map(({ id }) => [id, Math.round(numberOr(query.get(`seed.${id}`), 2345))]));
+  let text = query.get('text') || 'PLOT|ART';
+  let photoFit = query.get('fit') === 'contain' ? 'contain' : 'cover';
+  let vintagePaper = query.get('paper') === 'white' ? 'white' : 'vintage';
+  let inkCount = ['1', '2', '3'].includes(query.get('inks')) ? Number(query.get('inks')) : 2;
+  const pageState = readPage();
+  let modeId;
+  let tool;
+  let page;
+  let photo;
+  let photoName = '';
+  let photoRequest = 0;
+  let photoError = '';
+  let photoBase;
+  let showSource = false;
+  const underlays = new Set();
+  let openPreprocessing = false;
+  let renderId = 0;
+  let timer;
+  let result;
+  let painted;
+  let scale = 1;
+  let rulerWidth;
+  let rulerHeight;
+
+  function numberOr(value, fallback) {
+    return value !== null && value !== '' && Number.isFinite(Number(value)) ? Number(value) : fallback;
+  }
+
+  function readPage() {
+    let stored;
+    try { stored = JSON.parse(localStorage.getItem(pageKey)); } catch {}
+    return Object.fromEntries(Object.entries(pageDefaults).map(([key, fallback]) => [
+      key, query.get(`page.${key}`) ?? stored?.[key] ?? fallback,
+    ]));
+  }
+
+  function normalizePage() {
+    const format = pageState.format;
+    if (format !== 'frei' && !Object.hasOwn(PAPER, format)) pageState.format = 'a4';
+    if (pageState.orientation !== 'quer') pageState.orientation = 'hoch';
+    if (!STIFTE.some(([id]) => id === pageState.pen)) pageState.pen = pageDefaults.pen;
+    for (const key of ['width', 'height', 'margin', 'nib']) {
+      const input = $(key);
+      const precision = 1 / Number(input.step);
+      const value = numberOr(pageState[key], pageDefaults[key]);
+      pageState[key] = Math.round(Math.max(Number(input.min), Math.min(Number(input.max), value)) * precision) / precision;
+    }
+  }
+
+  function getPage() {
+    const preset = PAPER[pageState.format];
+    let [width, height] = preset || [pageState.width, pageState.height];
+    if (preset && pageState.orientation === 'quer') [width, height] = [height, width];
+    const nib = STIFTE.find(([id]) => id === pageState.pen)[2] ?? pageState.nib;
+    return { width, height, nib, margin: pageState.margin };
+  }
+
+  function writeUrl() {
+    const params = new URLSearchParams();
+    for (const [key, value] of Object.entries(pageState)) params.set(`page.${key}`, value);
+    for (const [id, seed] of Object.entries(seeds)) {
+      if (seed !== 2345) params.set(`seed.${id}`, seed);
+    }
+    if (text !== 'PLOT|ART') params.set('text', text);
+    if (photoFit !== 'cover') params.set('fit', photoFit);
+    if (inkCount !== 2) params.set('inks', inkCount);
+    if (vintagePaper !== 'vintage') params.set('paper', vintagePaper);
+    for (const { id, params: defs } of sections) {
+      for (const def of defs) {
+        const value = styleState[id][def.key];
+        if (value !== def.value) params.set(`${id}.${def.key}`, value);
+      }
+    }
+    const url = `?${params}#${modeId}/${tool.id}`;
+    if (url !== location.search + location.hash) history.replaceState(null, '', url);
+  }
+
+  function link(label, hash, marker, active, isMode) {
+    const a = document.createElement('a');
+    a.href = hash;
+    a.append(marker, document.createTextNode(label));
+    if (active) a.setAttribute('aria-current', isMode ? 'true' : 'page');
+    return a;
+  }
+
+  function icon(symbol, className) {
+    const el = document.createElement('span');
+    el.className = className;
+    el.setAttribute('aria-hidden', 'true');
+    el.textContent = symbol;
+    return el;
+  }
+
+  function showNavigation() {
+    const mode = modes[modeId];
+    const active = document.activeElement;
+    const focusedNav = active.closest('#modes, #tools');
+    const focusedHash = active.hash;
+    $('modes').replaceChildren(...Object.entries(modes).map(([id, entry]) =>
+      link(entry.label, `#${id}/${lastTool[id]}`, icon(entry.icon, 'mode-icon'), id === modeId, true)
+    ));
+    $('tools-label').textContent = mode.title;
+    $('tools').replaceChildren(...mode.items.map((entry) => {
+      let marker = icon(entry.icon || '·', 'tool-icon');
+      if (modeId === 'vintage') {
+        marker = new Image();
+        marker.src = `vintage/svg/${entry.file}.svg`;
+        marker.alt = '';
+        marker.className = 'tool-thumb';
+      }
+      return link(entry.title, `#${modeId}/${entry.id}`, marker, entry.id === tool.id, false);
+    }));
+    $('document-mode').textContent = mode.label;
+    $('document-tool').textContent = tool.title;
+    $('tool-title').textContent = tool.title;
+    $('tool-description').textContent = tool.info;
+    if (focusedNav) [...focusedNav.children].find((item) => item.hash === focusedHash)?.focus();
+  }
+
+  function navigate() {
+    const [requestedMode, requestedTool] = location.hash.slice(1).split('/');
+    const nextMode = Object.hasOwn(modes, requestedMode) ? requestedMode : 'generativ';
+    const nextTool = modes[nextMode].items.find(({ id }) => id === requestedTool) || modes[nextMode].items[0];
+    if (modeId === nextMode && tool === nextTool) return;
+    modeId = nextMode;
+    tool = nextTool;
+    lastTool[modeId] = tool.id;
+    showNavigation();
+    showControls();
+    writeUrl();
+    queueRender();
+  }
+
+  function refreshPage() {
+    const previous = page;
+    normalizePage();
+    page = getPage();
+    for (const key of Object.keys(pageState)) $(key).value = pageState[key];
+    const custom = pageState.format === 'frei';
+    $('width-field').hidden = !custom;
+    $('height-field').hidden = !custom;
+    $('orientation-field').hidden = custom;
+    $('orientation').disabled = page.width === page.height;
+    $('nib-field').hidden = pageState.pen !== 'eigen';
+    const short = Math.min(page.width, page.height);
+    const long = Math.max(page.width, page.height);
+    const mat = long <= 292 ? 'Matte 12×12' : short <= 292 && long <= 597 ? 'Matte 12×24' : 'Außerhalb der Cricut-Zeichenfläche';
+    const status = $('page-status');
+    status.textContent = `${page.width} × ${page.height} mm · Stift ${number.format(page.nib)} mm · ${mat}`;
+    status.classList.toggle('mat-note', short > 292 || long > 597);
+    if (page.width !== previous?.width || page.height !== previous.height || page.margin !== previous.margin) resizeSheet();
+  }
+
+  function changePage() {
+    refreshPage();
+    try { localStorage.setItem(pageKey, JSON.stringify(pageState)); } catch {}
+    writeUrl();
+    queueRender();
+  }
+
+  function changeSeed(value) {
+    seeds[tool.id] = Math.round(numberOr(value, seeds[tool.id]));
+    $('seed').value = seeds[tool.id];
+    writeUrl();
+    queueRender();
+  }
+
+  function reroll() {
+    changeSeed((seeds[tool.id] + 1 + Math.floor(Math.random() * 999999)) % 1000000);
+  }
+
+  function showControls() {
+    const host = $('tool-controls');
+    if (modeId === 'generativ') {
+      host.innerHTML = `
+        <section class="inspector-section">
+          <h2>Variation</h2>
+          <label class="field" for="seed">Seed</label>
+          <div class="seed-row">
+            <input id="seed" type="number" step="1" value="${seeds[tool.id]}">
+            <button type="button" id="reroll" title="Tastenkürzel R">Neu würfeln</button>
+          </div>
+          ${tool.id === 'wellen-text' ? '<label class="field">Relieftext<textarea id="relief-text" rows="3"></textarea></label>' : ''}
+        </section>`;
+      $('seed').addEventListener('change', (event) => changeSeed(event.target.value));
+      $('reroll').addEventListener('click', reroll);
+      if (tool.id === 'wellen-text') {
+        $('relief-text').value = text.replaceAll('|', '\n');
+        $('relief-text').addEventListener('input', (event) => {
+          text = event.target.value.replace(/\r?\n/g, '|') || 'PLOT|ART';
+          writeUrl();
+          queueRender(140);
+        });
+      }
+    } else if (modeId === 'foto') {
+      host.innerHTML = `
+        <section class="inspector-section">
+          <h2>Bildvorlage</h2>
+          <button type="button" id="open-image">Foto öffnen …</button>
+          <p id="file-name" class="file-name"></p>
+        </section>
+        <div id="photo-controls" hidden>
+          <section class="inspector-section">
+            <label class="field">Einpassen
+              <select id="photo-fit">
+                <option value="cover">Zeichenfläche füllen</option>
+                <option value="contain">Ganzes Foto zeigen</option>
+              </select>
+            </label>
+            <button type="button" id="match-photo">Seitenformat ans Foto anpassen</button>
+            <label class="check"><input id="overlay" type="checkbox"> Foto einblenden</label>
+            <label class="check"><input id="source-preview" type="checkbox"> Vorverarbeitung ansehen</label>
+          </section>
+          <details class="inspector-section" id="preprocessing">
+            <summary>Vorverarbeitung</summary>
+            <div id="pre-controls"></div>
+          </details>
+          <section class="inspector-section">
+            <h2>Stilparameter</h2>
+            <button type="button" id="compare-styles">Stile vergleichen …</button>
+            <div id="style-controls"></div>
+          </section>
+        </div>`;
+      $('open-image').addEventListener('click', openImage);
+      $('photo-fit').value = photoFit;
+      $('photo-fit').addEventListener('change', (event) => {
+        photoFit = event.target.value;
+        writeUrl();
+        queueRender();
+      });
+      $('match-photo').addEventListener('click', matchPhoto);
+      $('compare-styles').addEventListener('click', compareStyles);
+      $('overlay').checked = underlays.has(tool.id);
+      $('overlay').addEventListener('change', (event) => {
+        if (event.target.checked) underlays.add(tool.id);
+        else underlays.delete(tool.id);
+        paint();
+      });
+      $('source-preview').checked = showSource;
+      $('source-preview').addEventListener('change', (event) => {
+        showSource = event.target.checked;
+        paint();
+      });
+      const details = $('preprocessing');
+      details.open = openPreprocessing;
+      details.addEventListener('toggle', () => { openPreprocessing = details.open; });
+      styleControls(VOR, $('pre-controls'), () => {
+        if (styleState[tool.id].pre !== false) queueRender(40);
+        else if (showSource) paint();
+      });
+      styleControls(tool, $('style-controls'), () => queueRender(40));
+      showPhotoControls();
+    } else {
+      host.innerHTML = `
+        <section class="inspector-section">
+          <h2>Ausgabe</h2>
+          <label class="field">Stiftfarben
+            <select id="inks">
+              <option value="1">1 Stift</option>
+              <option value="2">2 Stifte</option>
+              <option value="3">3 Stifte</option>
+            </select>
+          </label>
+          <label class="field">Papiervorschau
+            <select id="vintage-paper">
+              <option value="vintage">Vintage</option>
+              <option value="white">Weiß</option>
+            </select>
+          </label>
+          <p class="plot-note" id="poster-note" hidden>Feine Schrift kann bei dieser Kombination zulaufen.</p>
+        </section>
+        <section class="inspector-section">
+          <h2>Quellvorlagen</h2>
+          <ul id="poster-sources" class="sources"></ul>
+        </section>`;
+      $('inks').value = inkCount;
+      $('inks').addEventListener('change', (event) => {
+        inkCount = Number(event.target.value);
+        writeUrl();
+        queueRender();
+      });
+      $('vintage-paper').value = vintagePaper;
+      $('vintage-paper').addEventListener('change', (event) => {
+        vintagePaper = event.target.value;
+        writeUrl();
+        paint();
+      });
+      for (const [label, url] of tool.sources) {
+        const item = document.createElement('li');
+        const anchor = document.createElement('a');
+        anchor.textContent = label;
+        anchor.href = url;
+        anchor.target = '_blank';
+        anchor.rel = 'noopener noreferrer';
+        item.append(anchor);
+        $('poster-sources').append(item);
+      }
+    }
+  }
+
+  function showPhotoControls() {
+    $('photo-controls').hidden = !photo;
+    $('file-name').textContent = photoError || photoName || 'Datei auswählen oder auf die Zeichenfläche ziehen.';
+  }
+
+  function matchPhoto() {
+    const ratio = photo.width / photo.height;
+    const long = Math.max(page.width, page.height);
+    pageState.format = 'frei';
+    pageState.width = long * Math.min(1, ratio);
+    pageState.height = long * Math.min(1, 1 / ratio);
+    photoFit = 'contain';
+    $('photo-fit').value = photoFit;
+    changePage();
+  }
+
+  function openImage() {
+    $('image-file').click();
+  }
+
+  function setPhoto(image, name) {
+    photo = image;
+    photoName = name;
+    photoError = '';
+    photoBase = undefined;
+    if (modeId === 'foto') {
+      showPhotoControls();
+      queueRender();
+    }
+  }
+
+  function onImageFile(file) {
+    const request = ++photoRequest;
+    loadImageFile(file, (image, name) => {
+      if (photoRequest === request) setPhoto(image, name);
+    }, () => {
+      if (photoRequest !== request) return;
+      photoError = `„${file.name}“ konnte nicht als Bild geöffnet werden.`;
+      if (modeId === 'foto') showPhotoControls();
+    }, () => photoRequest === request);
+  }
+
+  function getPhotoBase() {
+    const key = [page.width, page.height, page.margin, photoFit].join('/');
+    if (photoBase?.key !== key) {
+      const clip = photoClip(photo, page, photoFit);
+      photoBase = { key, clip, raw: new PlotImage(photo, clip) };
+    }
+    return photoBase;
+  }
+
+  function getProcessedPhoto(base) {
+    const options = styleState.vor;
+    const preKey = JSON.stringify(options);
+    if (base.preKey !== preKey) {
+      base.pre = preprocessImage(base.raw, options);
+      base.preKey = preKey;
+    }
+    return base.pre;
+  }
+
+  function photoPlot(style, page, base, current) {
+    const params = styleState[style.id];
+    const image = params.pre === false ? base.raw : getProcessedPhoto(base);
+    const key = JSON.stringify([style.id, params, style.usesPenWidth?.(params) ? page.nib : null]);
+    if (current?.base === base && current.key === key && current.image === image) return current;
+    const plot = generatePhotoStyle(style, image, { ...page, clip: base.clip }, { ...params, pen: page.nib });
+    const basename = photoName.replace(/\.[^.]*$/, '') || 'foto';
+    const seed = params.seed === undefined ? '' : `-${params.seed}`;
+    return { key, plot, image, base, filename: `${basename}-${style.id}${seed}.svg` };
+  }
+
+  async function compareStyles() {
+    const dialog = $('comparison');
+    const grid = $('comparison-grid');
+    const size = page;
+    const base = getPhotoBase();
+    const cards = STILE.map((style) => {
+      const card = document.createElement('button');
+      card.type = 'button';
+      const canvas = document.createElement('canvas');
+      const ratio = Math.min(290 / size.width, 290 / size.height);
+      canvas.width = Math.round(size.width * ratio);
+      canvas.height = Math.round(size.height * ratio);
+      canvas.setAttribute('aria-hidden', 'true');
+      const label = document.createElement('span');
+      label.textContent = style.title;
+      card.append(canvas, label);
+      card.addEventListener('click', () => {
+        dialog.close();
+        location.hash = `foto/${style.id}`;
+      });
+      return { card, canvas, style, ratio };
+    });
+    grid.replaceChildren(...cards.map(({ card }) => card));
+    dialog.showModal();
+    for (const { canvas, style, ratio } of cards) {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      if (!dialog.open || !grid.contains(canvas)) return;
+      const current = tool === style && !$('export').disabled && result?.plot;
+      const plot = current || photoPlot(style, size, base).plot;
+      plot.drawTo(canvas.getContext('2d'), ratio, size.nib, undefined, 0);
+    }
+  }
+
+  function queueRender(delay = 0) {
+    clearTimeout(timer);
+    const id = ++renderId;
+    $('export').disabled = true;
+    timer = setTimeout(() => render(id), delay);
+  }
+
+  function setResult(next) {
+    if (next === result) return;
+    if (result?.url) URL.revokeObjectURL(result.url);
+    if (next?.url) $('poster').src = next.url;
+    else $('poster').removeAttribute('src');
+    painted = undefined;
+    result = next;
+    showStats(result);
+  }
+
+  async function render(id) {
+    if (modeId === 'foto' && !photo) {
+      setResult(undefined);
+      showEmpty('Foto auf das Blatt ziehen oder eine Datei auswählen.', 'Foto öffnen …', openImage);
+      return;
+    }
+    try {
+      const { width, height, margin, nib } = page;
+      const geometry = [width, height, margin, tool.id];
+      if (modeId === 'generativ') {
+        const seed = seeds[tool.id];
+        const key = JSON.stringify([...geometry, seed, tool.id === 'wellen-text' ? text : null, studioSketches.get(tool.id).usesPenWidth ? nib : null]);
+        if (result?.key !== key) {
+          if (!studioP5) showEmpty('Zeichenwerkzeuge werden geladen …');
+          const instance = await getStudioP5();
+          if (id !== renderId) return;
+          const plot = generateSketch(instance, tool.id, page, seed, text);
+          setResult({ key, plot, filename: `${tool.id}-${seed}.svg` });
+        }
+      } else if (modeId === 'foto') {
+        setResult(photoPlot(tool, page, getPhotoBase(), result));
+      } else {
+        const key = JSON.stringify([...geometry, nib, inkCount]);
+        if (result?.key !== key) {
+          const poster = svgForPlot(svgFiles[tool.file], width, height, nib, inkCount, margin);
+          const url = URL.createObjectURL(new Blob([poster.svg], { type: 'image/svg+xml' }));
+          setResult({ key, poster, url, filename: `${tool.file}-${width}x${height}-${nib}mm-${inkCount}-stift.svg` });
+        }
+        $('poster').alt = tool.alt;
+        $('poster-note').hidden = nib <= 5.2 * result.poster.scale / 4.5;
+      }
+      paint();
+      $('export').disabled = false;
+    } catch (error) {
+      if (id !== renderId) return;
+      console.error(error);
+      setResult(undefined);
+      showEmpty(error.message, 'Erneut versuchen', () => queueRender());
+    }
+  }
+
+  function showEmpty(message, action, callback) {
+    $('canvas').hidden = true;
+    $('poster').hidden = true;
+    $('sheet').dataset.paper = 'white';
+    const empty = $('empty');
+    const p = document.createElement('p');
+    p.textContent = message;
+    empty.replaceChildren(p);
+    if (action) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = action;
+      button.addEventListener('click', callback);
+      empty.append(button);
+    }
+    empty.hidden = false;
+  }
+
+  function paint() {
+    if (!result) return;
+    const canvas = $('canvas');
+    $('empty').hidden = true;
+    canvas.hidden = !result.plot;
+    $('poster').hidden = !result.poster;
+    $('sheet').dataset.paper = result.poster ? vintagePaper : 'white';
+    const { plot, base } = result;
+    if (!plot) return;
+    const source = base && showSource ? getProcessedPhoto(base) : null;
+    const underlay = !source && base && underlays.has(tool.id) ? result.image : null;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const pixelsPerMm = Math.min(scale * dpr, 2048 / Math.max(plot.w, plot.h));
+    const nib = page.nib;
+    if (painted?.plot === plot && painted.source === source && painted.underlay === underlay && painted.pixelsPerMm === pixelsPerMm && painted.nib === nib) return;
+    painted = { plot, source, underlay, pixelsPerMm, nib };
+    const width = Math.max(1, Math.round(plot.w * pixelsPerMm));
+    const height = Math.max(1, Math.round(plot.h * pixelsPerMm));
+    if (canvas.width !== width) canvas.width = width;
+    if (canvas.height !== height) canvas.height = height;
+    canvas.setAttribute('aria-label', `Plotter-Vorschau · ${tool.title}`);
+    const ctx = canvas.getContext('2d');
+    const drawImage = (image) => {
+      const { x0, y0, x1, y1 } = base.clip;
+      ctx.drawImage(image.toCanvas(), x0 * pixelsPerMm, y0 * pixelsPerMm, (x1 - x0) * pixelsPerMm, (y1 - y0) * pixelsPerMm);
+    };
+    if (source) {
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      drawImage(source);
+      canvas.setAttribute('aria-label', 'Vorschau der Foto-Vorverarbeitung');
+    } else {
+      plot.drawTo(ctx, pixelsPerMm, nib, () => {
+        if (!underlay) return;
+        ctx.globalAlpha = 0.35;
+        drawImage(underlay);
+        ctx.globalAlpha = 1;
+      }, 0);
+    }
+  }
+
+  function rulerTrack(length, axis) {
+    const track = document.createElement('div');
+    track.className = 'ruler-track';
+    const interval = scale < 1 ? 10 : 5;
+    const major = scale < 0.85 ? 100 : scale < 3 ? 50 : 20;
+    for (let mm = 0; mm <= length; mm += interval) {
+      const tick = document.createElement('i');
+      tick.className = 'tick';
+      tick.style[axis] = `${mm * scale}px`;
+      if (mm % major === 0) {
+        const label = document.createElement('span');
+        label.textContent = mm;
+        tick.classList.add('major');
+        tick.append(label);
+      }
+      track.append(tick);
+    }
+    return track;
+  }
+
+  function alignRulers() {
+    const sheet = $('sheet').getBoundingClientRect();
+    const x = $('ruler-x');
+    const y = $('ruler-y');
+    x.firstElementChild.style.transform = `translateX(${sheet.left - x.getBoundingClientRect().left}px)`;
+    y.firstElementChild.style.transform = `translateY(${sheet.top - y.getBoundingClientRect().top}px)`;
+  }
+
+  function resizeSheet() {
+    const stage = $('stage');
+    const bed = getComputedStyle(stage.firstElementChild);
+    const padding = 2 * parseFloat(bed.paddingLeft);
+    const fit = Math.max(0.1, Math.min((stage.clientWidth - padding) / page.width, (stage.clientHeight - padding) / page.height));
+    const zoom = $('zoom').value;
+    const nextScale = zoom === 'fit' ? fit : Number(zoom) * 96 / 25.4;
+    if (rulerWidth !== page.width || rulerHeight !== page.height || nextScale !== scale) {
+      scale = nextScale;
+      rulerWidth = page.width;
+      rulerHeight = page.height;
+      $('sheet').style.width = `${page.width * scale}px`;
+      $('sheet').style.height = `${page.height * scale}px`;
+      $('ruler-x').replaceChildren(rulerTrack(page.width, 'left'));
+      $('ruler-y').replaceChildren(rulerTrack(page.height, 'top'));
+    }
+    $('sheet').style.setProperty('--margin', `${page.margin * scale}px`);
+    alignRulers();
+  }
+
+  function showStats(current) {
+    $('metrics').hidden = !current;
+    if (!current) return;
+    const stats = current.plot?.stats();
+    const colors = stats?.layers ?? current.poster.colors.map((color, index) => ({ color, name: `Stift ${index + 1}` }));
+    const entries = [
+      ['Pfade und Formen', number.format(stats?.paths ?? current.poster.paths)],
+      ['Stiftfarben', number.format(colors.length)],
+    ];
+    if (stats) entries.push(['Zeichenlänge', `${number.format(stats.length / 1000)} m`]);
+    $('plot-stats').replaceChildren(...entries.flatMap(([label, value]) => {
+      const term = document.createElement('dt');
+      term.textContent = label;
+      const definition = document.createElement('dd');
+      definition.textContent = value;
+      return [term, definition];
+    }));
+    $('plot-colors').replaceChildren(...colors.map(({ name, color, length, paths }) => {
+      const item = document.createElement('li');
+      const swatch = icon('', 'ink-swatch');
+      swatch.style.backgroundColor = color;
+      item.append(swatch, document.createTextNode(name));
+      if (length !== undefined) {
+        const distance = document.createElement('span');
+        distance.className = 'ink-length';
+        distance.textContent = `${number.format(length / 1000)} m`;
+        item.title = `${number.format(paths)} Pfade`;
+        item.append(distance);
+      }
+      return item;
+    }));
+  }
+
+  function exportSVG() {
+    if (!result || $('export').disabled) return;
+    if (result.plot) {
+      result.plot.saveSVG(result.filename, page.nib);
+    } else {
+      const a = document.createElement('a');
+      a.href = result.url;
+      a.download = result.filename;
+      a.click();
+    }
+  }
+
+  for (const [id, [width, height, label]] of Object.entries(PAPER)) {
+    $('format').add(new Option(`${label} · ${width} × ${height} mm`, id));
+  }
+  $('format').add(new Option('Freie Größe', 'frei'));
+  for (const [id, label] of STIFTE) $('pen').add(new Option(label, id));
+  document.querySelector('.page-settings').addEventListener('submit', (event) => event.preventDefault());
+  document.querySelector('.page-settings').addEventListener('change', (event) => {
+    const { id, value } = event.target;
+    if (!Object.hasOwn(pageState, id)) return;
+    pageState[id] = value;
+    changePage();
+  });
+  $('image-file').addEventListener('change', (event) => {
+    if (event.target.files[0]) onImageFile(event.target.files[0]);
+    event.target.value = '';
+  });
+  document.addEventListener('dragover', (event) => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    $('stage').classList.add('dragging');
+  });
+  document.addEventListener('dragleave', (event) => {
+    if (!event.relatedTarget) $('stage').classList.remove('dragging');
+  });
+  document.addEventListener('drop', (event) => {
+    if (!event.dataTransfer.types.includes('Files')) return;
+    event.preventDefault();
+    $('stage').classList.remove('dragging');
+    const file = [...event.dataTransfer.files].find((item) => item.type.startsWith('image/'));
+    if (!file) return;
+    if (modeId !== 'foto') location.hash = `foto/${lastTool.foto}`;
+    onImageFile(file);
+  });
+  $('export').addEventListener('click', exportSVG);
+  $('stage').addEventListener('scroll', alignRulers);
+  $('show-guides').addEventListener('change', (event) => {
+    $('margin-guides').hidden = !event.target.checked;
+  });
+  $('zoom').addEventListener('change', () => {
+    resizeSheet();
+    paint();
+  });
+  window.addEventListener('hashchange', navigate);
+  window.addEventListener('keydown', (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey || event.target.matches?.('input,textarea,select,button,[contenteditable]')) return;
+    if (event.key === 's') exportSVG();
+    if (modeId !== 'generativ') return;
+    if (event.key === 'r') reroll();
+    if (event.key === 't' && tool.id === 'wellen-text') $('relief-text').focus();
+  });
+  refreshPage();
+  navigate();
+  new ResizeObserver(() => {
+    resizeSheet();
+    paint();
+  }).observe($('stage'));
+  loadStoredImage((image, name) => {
+    if (!photoRequest) setPhoto(image, name);
+  });
+}

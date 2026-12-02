@@ -28,12 +28,15 @@ Projekt rund um Plotter Art: Linienbilder, die mit einem Stift auf Papier geplot
 
 ## Struktur
 
+- `index.html` – Einstieg ins Plotter Studio. Die Bereiche **Generativ**, **Foto** und **Vintage** nutzen dieselbe Zeichenfläche und dieselben Papiermaße, Ränder und Stiftprofile. Die Toolbar-Einstellungen werden im Browser gespeichert. Die URL enthält das aktive Werkzeug und die Einstellungen. Fotos werden separat lokal gespeichert.
+- `studio/` – Navigation, Vorschau, Einstellungen und SVG-Export. Die Arbeitsoberfläche registriert die bestehenden Sketches und verwendet dieselben Foto- und Poster-Renderer wie die Einzelansichten. Die Anwendung lässt sich direkt aus dem Dateisystem öffnen. Generative Muster laden p5.js vom bestehenden CDN.
+
 - `p5js/` – Sketches mit p5.js, **ein Unterordner pro Bild** (`index.html` + `sketch.js`). `p5js/index.html` verlinkt alle Sketches; neue Sketches dort eintragen.
 - `p5js/_lib/plot.js` – gemeinsame Basis für alle Sketches:
   - Alle Koordinaten in **mm**. Geometrie wird als Polylines pro Ebene gesammelt (`plot.layer(name, farbe)` = ein Stift).
   - Primitive: `polyline`, `line`, `arc`, `circle`, `dot` (gefüllter Punkt als Spirale).
   - Alles wird automatisch auf den Rand (`margin`) zugeschnitten.
-  - `plotSketch({ name, width, height, margin, penWidth, generate(plot) })` verdrahtet p5 (global mode): Zufalls-Seed über `random()`/`noise()`, Taste `r` = neuer Seed, `s` = SVG-Export (mm-Einheiten, eine `<g>` pro Ebene), `?seed=…` in der URL reproduziert ein Bild.
+  - `plotSketch({ name, width, height, margin, penWidth, generate(plot, api, options) })` verbindet die Sketches mit p5. Die Einzelansicht übergibt die globale p5-API, das Studio eine p5-Instanz mit gebundenen Methoden. Taste `r` würfelt einen neuen Seed und `s` speichert ein SVG in Millimetern mit einer `<g>` pro Stiftfarbe.
 - `p5js/_lib/foto.js` – Fotos als Vorlage (ohne p5): Laden per Dateiauswahl/Drag & Drop (unter `file://` geht Pixelzugriff auf per Pfad geladene Bilder nicht), Merken im localStorage, `PlotImage` (Abtasten in mm: `rgb`, `lum`, `cmyk`, gemittelt über Zellen), `preprocessImage` (Weichzeichnen, Graustufen, Helligkeit/Kontrast/Gamma, Posterisieren), `makeRng(seed)`.
 - `p5js/foto/` – **eine Seite für alle Foto-Stile** (Ausnahme von „ein Ordner pro Bild“): Foto einmal laden; oben global Papierformat (A6/A5/A4/Quadrat/Matte/frei, Ausrichtung, beschneiden oder ganz zeigen), Stift-Vorlage (Strichbreite für alle Stile, `p.pen`) und Vorverarbeitung; je Stil Regler, Vorschau, Stiftlänge/Pfadzahl fürs gewählte Format und SVG-Export. Alle Einstellungen in der URL (`<bereich>.<key>=…`); pro Bereich benannte Presets im localStorage (`plot-foto-presets`), ↺ setzt einzelne Regler zurück. Neue Foto-Stile in `foto/stile.js` als Eintrag in `STILE` anlegen (Parameter deklarativ, `generate(plot, img, p, rng)`).
 - p5.js kommt vom CDN (cdnjs, Version 1.9.4). Sketches lassen sich direkt per Doppelklick auf `index.html` öffnen, kein Server nötig.

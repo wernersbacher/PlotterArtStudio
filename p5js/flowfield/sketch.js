@@ -6,7 +6,7 @@ plotSketch({
   name: 'flowfield',
   width: 200,
   height: 200,
-  generate(plot) {
+  generate(plot, { random, noise, TWO_PI }) {
     const scale = 0.008; // Zoom des Noise-Feldes
     const turns = random(1.5, 3); // wie stark sich die Richtung dreht
     const step = 0.5; // Schrittweite in mm

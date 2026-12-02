@@ -5,7 +5,7 @@ plotSketch({
   name: 'wellen',
   width: 200,
   height: 200,
-  generate(plot) {
+  generate(plot, { random, floor }) {
     const { x0, y0, x1, y1 } = plot.clip;
     const lines = 90;
     const gap = (y1 - y0) / lines;

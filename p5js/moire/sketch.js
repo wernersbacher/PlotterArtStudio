@@ -5,11 +5,11 @@ plotSketch({
   name: 'moire',
   width: 200,
   height: 200,
-  generate(plot) {
+  generate(plot, { random, TWO_PI }) {
     const cx = plot.w / 2;
     const cy = plot.h / 2;
     const spacing = 1.6;
-    const maxR = 120; // größer als die Fläche, wird am Rand abgeschnitten
+    const maxR = Math.max(120, Math.max(plot.w, plot.h) * 0.6);
     const offset = random(6, 18);
     const angle = random(TWO_PI);
 
