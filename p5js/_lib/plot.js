@@ -104,6 +104,29 @@ class Plot {
     pop();
   }
 
+  // Zeichnet in einen normalen Canvas-2D-Kontext (ohne p5), scale = Pixel pro mm.
+  // underlay(ctx) (optional) wird nach dem weißen Hintergrund gezeichnet.
+  drawTo(ctx, scale, penWidth, underlay) {
+    ctx.save();
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, this.w * scale, this.h * scale);
+    if (underlay) underlay(ctx);
+    ctx.scale(scale, scale);
+    ctx.lineWidth = Math.max(penWidth, 1 / scale);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (const l of this.layers.values()) {
+      ctx.strokeStyle = l.color;
+      ctx.beginPath();
+      for (const p of l.paths) {
+        ctx.moveTo(p[0][0], p[0][1]);
+        for (let i = 1; i < p.length; i++) ctx.lineTo(p[i][0], p[i][1]);
+      }
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   toSVG(penWidth) {
     const f = (v) => +v.toFixed(2);
     let s = `<?xml version="1.0" encoding="UTF-8"?>\n`;
@@ -183,7 +206,8 @@ function clipPolyline(pts, c) {
 //   generate(plot) erzeugt die Geometrie in mm.
 //   Tasten: r = neuer Zufalls-Seed, s = SVG speichern.
 //   ?seed=123 in der URL reproduziert ein Bild.
-function plotSketch({ name, width = 200, height = 200, margin = 15, penWidth = 0.4, generate }) {
+//   onKey(key) (optional): eigene Tasten; gibt true zurück, wenn neu gerechnet werden soll.
+function plotSketch({ name, width = 200, height = 200, margin = 15, penWidth = 0.4, generate, onKey }) {
   let plot;
   const fromUrl = new URLSearchParams(location.search).get('seed');
   let seed = fromUrl !== null ? parseInt(fromUrl, 10) : Math.floor(Math.random() * 1e6);
@@ -196,7 +220,9 @@ function plotSketch({ name, width = 200, height = 200, margin = 15, penWidth = 0
     noiseSeed(seed);
     plot = new Plot(width, height, margin);
     generate(plot);
-    history.replaceState(null, '', `?seed=${seed}`);
+    const params = new URLSearchParams(location.search);
+    params.set('seed', seed);
+    history.replaceState(null, '', `?${params}`);
     const st = plot.stats();
     info.innerHTML =
       `<b>${name}</b> · Seed ${seed} · ${width}×${height} mm · ${st.paths} Pfade · ${(st.length / 1000).toFixed(1)} m Linie<br>` +
@@ -220,6 +246,8 @@ function plotSketch({ name, width = 200, height = 200, margin = 15, penWidth = 0
       regenerate();
     } else if (key === 's') {
       plot.saveSVG(`${name}-${seed}.svg`, penWidth);
+    } else if (onKey && onKey(key)) {
+      regenerate();
     }
   };
 }

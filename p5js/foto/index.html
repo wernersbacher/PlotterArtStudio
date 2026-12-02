@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Foto-Stile</title>
+  <style>
+    :root { --bg: #e8e6e1; --card: #f6f5f2; --ink: #222; --muted: #6b6862; --line: #d3d0c8; --accent: #1d3557; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 20px; font: 13px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+    h1 { font-size: 20px; margin: 0 0 4px; }
+    h2 { font-size: 15px; margin: 0 0 4px; }
+    a { color: var(--accent); }
+    section { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 16px;
+              display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; }
+    @media (max-width: 760px) { section { grid-template-columns: 1fr; } }
+    .info, .small { color: var(--muted); }
+    .small { font-size: 12px; }
+    .ctl { display: grid; grid-template-columns: 120px 1fr 74px 20px; align-items: center; gap: 6px; margin: 5px 0; }
+    .ctl .lbl { color: var(--muted); }
+    .ctl .val { font-variant-numeric: tabular-nums; text-align: right; }
+    .ctl input[type=range] { width: 100%; }
+    .ctl-check { display: flex; gap: 6px; }
+    .ctl-check .one { margin-left: auto; }
+    .ctl-select select { grid-column: 2 / 4; }
+    .ctl-seed input { width: 100%; }
+    .reset { margin-top: 8px; }
+    .one { visibility: hidden; border: 0; background: none; padding: 0; width: 20px; cursor: pointer; color: var(--accent); font-size: 15px; line-height: 1; }
+    .ctl.changed .one { visibility: visible; }
+    .ctl.changed .lbl { color: var(--ink); font-weight: 600; }
+    .presets { display: flex; gap: 6px; margin: 6px 0 10px; }
+    .presets select { flex: 1; min-width: 0; }
+    canvas { display: block; box-shadow: 0 1px 6px rgba(0,0,0,.2); background: #fff; }
+    .canvas-wrap { width: 100%; max-width: 1000px; }
+    .bar { display: flex; gap: 16px; align-items: center; margin: 8px 0; }
+    .stats .big { font-size: 15px; font-weight: 600; }
+    .pen { margin-right: 12px; white-space: nowrap; }
+    .pen i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+    .placeholder { color: var(--muted); padding: 40px 0; text-align: center; border: 2px dashed var(--line); border-radius: 8px; }
+    body.has-foto .placeholder { display: none; }
+    body:not(.has-foto) #stile, body:not(.has-foto) #vor-preview { display: none; }
+  </style>
+  <script src="../_lib/plot.js"></script>
+  <script src="../_lib/foto.js"></script>
+  <script src="stile.js"></script>
+</head>
+<body>
+  <p><a href="../index.html">← alle Sketches</a></p>
+
+  <section>
+    <div class="controls">
+      <h1>Foto-Stile</h1>
+      <p class="info">Foto laden (Dateiauswahl oder auf die Seite ziehen) – es wird im Browser gemerkt. Alle Einstellungen stehen in der URL.</p>
+      <p><input type="file" id="foto-input" accept="image/*"><br><span id="foto-name" class="small"></span></p>
+      <h2>Format</h2>
+      <div id="fmt-params"></div>
+      <p id="fmt-info" class="small"></p>
+      <h2 style="margin-top:16px">Stift</h2>
+      <p class="info">Gilt für alle Stile: Vorschau, Strichstärke im SVG und Punktgrößen.</p>
+      <div id="stift-params"></div>
+      <h2 style="margin-top:16px">Vorverarbeitung</h2>
+      <p class="info">Wird von jedem Stil verwendet, bei dem „Vorverarbeitung verwenden“ an ist. Posterisieren/Schwarz-Weiß ergibt weniger Graustufen und klarere Flächen.</p>
+      <div id="vor-params"></div>
+    </div>
+    <div class="view">
+      <div class="placeholder">Foto auswählen oder hierher ziehen</div>
+      <div class="canvas-wrap"><canvas id="vor-preview"></canvas></div>
+      <p class="small">Vorschau der Vorverarbeitung. Die Längen-Schätzung bei den Stilen gilt für das gewählte Papierformat.</p>
+    </div>
+  </section>
+
+  <div id="stile"></div>
+
+  <script src="studio.js"></script>
+</body>
+</html>
