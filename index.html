@@ -18,13 +18,22 @@
   <script src="p5js/wellen/sketch.js" defer></script>
   <script src="p5js/wellen-text/sketch.js" defer></script>
   <script src="p5js/moire/sketch.js" defer></script>
+  <script src="p5js/leiterplatte/boards.js" defer></script>
+  <script src="p5js/leiterplatte/sketch.js" defer></script>
   <script src="p5js/siebdruck/sketch.js" defer></script>
   <script src="p5js/siebdruck-filz/sketch.js" defer></script>
+  <script src="p5js/inselatlas/terrain.js" defer></script>
+  <script src="p5js/inselatlas/symbols.js" defer></script>
+  <script src="p5js/inselatlas/atlas.js" defer></script>
+  <script src="p5js/foto/hybrid-art.js" defer></script>
+  <script src="p5js/foto/edge-art.js" defer></script>
   <script src="p5js/foto/stile.js" defer></script>
   <script src="p5js/foto/photo-art.js" defer></script>
   <script src="vintage/svg-local.js" defer></script>
   <script src="vintage/poster-art.js" defer></script>
   <script src="studio/renderers.js" defer></script>
+  <script src="studio/string-art-controls.js" defer></script>
+  <script src="studio/svg-export.js" defer></script>
   <script src="studio/app.js" defer></script>
 </head>
 <body>
@@ -43,8 +52,26 @@
       <label>Rand <span class="with-unit"><input id="margin" type="number" min="0" max="30" step="1" value="12"><span>mm</span></span></label>
       <label>Stift<select id="pen"></select></label>
       <label id="nib-field" hidden>Strichbreite <span class="with-unit"><input id="nib" type="number" min="0.05" max="3" step="0.01" value="0.4"><span>mm</span></span></label>
+      <div id="thread-palette" class="thread-palette" hidden>
+        <label>Stiftfarben<select id="thread-ink-count"></select></label>
+        <div id="thread-ink-colors" class="thread-ink-colors" role="group" aria-label="Farben der Stifte"></div>
+      </div>
     </form>
-    <button id="export" class="primary" type="button" disabled><span aria-hidden="true">↓</span> SVG exportieren</button>
+    <div class="export-actions">
+      <details class="export-settings" id="export-settings">
+        <summary aria-label="Export-Einstellungen" title="Export-Einstellungen"><span aria-hidden="true">⚙</span><span class="export-caret" aria-hidden="true"></span></summary>
+        <div class="export-menu">
+          <fieldset>
+            <legend>Farbebenen</legend>
+            <label><input type="radio" name="svg-mode" value="layered" checked> Eine SVG mit Farbebenen</label>
+            <label><input type="radio" name="svg-mode" value="single"> Eine SVG mit einer Zeichenebene</label>
+            <label><input type="radio" name="svg-mode" value="split"> Je Farbe eine SVG (ZIP)</label>
+          </fieldset>
+        </div>
+      </details>
+      <button id="export" class="primary" type="button" disabled><span aria-hidden="true">↓</span> SVG exportieren</button>
+      <p class="export-message" id="export-message" role="status" hidden></p>
+    </div>
   </header>
 
   <div class="workspace">
@@ -60,6 +87,11 @@
       <div class="document-bar">
         <div class="document-title"><span id="document-mode"></span><span class="separator" aria-hidden="true">/</span><strong id="document-tool"></strong></div>
         <div class="document-actions">
+          <div id="thread-pin-actions" class="thread-pin-actions" hidden>
+            <button type="button" id="thread-edit" aria-pressed="false">Nägel bearbeiten</button>
+            <button type="button" id="thread-add" hidden>Nagel hinzufügen</button>
+            <button type="button" id="thread-remove" aria-label="Ausgewählten Nagel entfernen" hidden>Entfernen</button>
+          </div>
           <select id="photo-preview" aria-label="Fotoansicht" hidden>
             <option value="plot">Plot</option>
             <option value="overlay">Plot mit Foto</option>
@@ -77,6 +109,7 @@
             <canvas id="canvas" hidden role="img"></canvas>
             <img id="poster" hidden alt="">
             <div class="margin-guides" id="margin-guides" hidden></div>
+            <div id="thread-pins" class="thread-pins" role="group" aria-label="Nägel auf dem Blatt" hidden></div>
             <div class="empty" id="empty" role="status" hidden></div>
           </div>
         </div>

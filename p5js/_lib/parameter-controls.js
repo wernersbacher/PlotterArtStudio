@@ -2,6 +2,7 @@
 
 function parseValue(def, s) {
   if (def.type === 'check') return s === '1' || s === 'true';
+  if (def.type === 'color') return /^#[0-9a-f]{6}$/i.test(s) ? s.toLowerCase() : def.value;
   if (def.type === 'select') {
     const hit = def.options.find((o) => String(o[0]) === s);
     return hit ? hit[0] : def.value;
@@ -34,7 +35,7 @@ function savePresets(all) {
   }
 }
 
-function createParameterControls(state, writeUrl, rangeEvent = 'input') {
+function createParameterControls(state, writeUrl, rangeInterval = 0) {
   const selectedPreset = {};
 
   function buildPresetBar(sec, onChange, rebuild) {
@@ -121,11 +122,27 @@ function createParameterControls(state, writeUrl, rangeEvent = 'input') {
           inp.value = val;
           show();
         };
-        inp.addEventListener('input', show);
-        inp.addEventListener(rangeEvent, () => {
+        let lastUpdate = -Infinity;
+        let pendingUpdate;
+        const update = () => {
+          clearTimeout(pendingUpdate);
+          pendingUpdate = undefined;
+          const value = Number(inp.value);
+          if (!inp.isConnected || state[sec.id][def.key] === value) return;
+          lastUpdate = performance.now();
+          set(value);
+        };
+        inp.addEventListener('input', () => {
           show();
-          set(parseFloat(inp.value));
+          if (pendingUpdate !== undefined) return;
+          const wait = rangeInterval - (performance.now() - lastUpdate);
+          if (wait <= 0) update();
+          else pendingUpdate = setTimeout(update, Math.ceil(wait));
         });
+        if (rangeInterval) {
+          inp.addEventListener('pointerup', update);
+          inp.addEventListener('change', update);
+        }
       } else if (def.type === 'select') {
         row.innerHTML = `<span class="lbl">${def.label}</span><select>${def.options
           .map((o) => `<option value="${o[0]}"${o[0] === v ? ' selected' : ''}>${o[1]}</option>`)
@@ -138,6 +155,11 @@ function createParameterControls(state, writeUrl, rangeEvent = 'input') {
         const cb = row.querySelector('input');
         apply = (val) => (cb.checked = val);
         cb.addEventListener('change', () => set(cb.checked));
+      } else if (def.type === 'color') {
+        row.innerHTML = `<span class="lbl">${def.label}</span><input type="color" value="${v}">`;
+        const input = row.querySelector('input');
+        apply = (val) => { input.value = val; };
+        input.addEventListener('change', () => set(input.value));
       } else if (def.type === 'seed') {
         row.innerHTML = `<span class="lbl">${def.label}</span><input type="number" value="${v}"><button type="button">würfeln</button>`;
         const inp = row.querySelector('input');

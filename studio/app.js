@@ -6,8 +6,10 @@
     { id: 'wellen', title: 'Interferenzwellen', icon: '∿', info: 'Mehrere Wellenzentren lenken horizontale Linien aus.' },
     { id: 'wellen-text', title: 'Textrelief', icon: 'T', info: 'Wellenlinien heben den Text als Relief aus dem Papier.' },
     { id: 'moire', title: 'Moiré', icon: '◎', info: 'Versetzte Kreise in zwei Farben überlagern sich zu einem Moiré-Muster.' },
+    PCB_TOOL,
     { id: 'siebdruck', title: 'Siebdruck', icon: '⁙', info: 'Zwei gedrehte Raster aus spiralgefüllten Halbtonpunkten.' },
     { id: 'siebdruck-filz', title: 'Siebdruck · Filzstift', icon: '⠿', info: 'Halbtonpunkte als kleine Kreise. Für volle Punkte eignet sich das Profil „Filzstift dick (1,5)“.' },
+    ISLAND_ATLAS,
   ];
   const modes = {
     generativ: { label: 'Generativ', title: 'Muster', icon: '◩', items: generative },
@@ -18,21 +20,26 @@
     sieb: ['mode', 'spacing', 'dotMax'],
     wellen: ['form', 'gap', 'amp'],
     schraffur: ['gap', 'layers', 'angle'],
-    stroem: ['dMin', 'dMax', 'infl', 'petals'],
-    flaechen: ['levels', 'muster', 'gapDark', 'gapLight'],
+    stroem: ['field', 'dMin', 'dMax', 'infl', 'petals', 'fieldScale'],
+    flaechen: ['levels', 'muster', 'gapDark', 'gapLight', 'tile'],
+    stippling: ['mode', 'count', 'gamma'],
+    fadengrafik: ['pins', 'lines', 'gamma'],
+    konturwachstum: ['threshold', 'steps', 'spacing'],
+    kanten: ['smooth', 'sensitivity', 'minLen'],
   };
   const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
   const pageDefaults = { format: 'a4', orientation: 'hoch', width: 210, height: 297, margin: 12, pen: 'cricut-f', nib: 0.4 };
   const pageKey = 'plotter-studio-page';
   const query = new URLSearchParams(location.search);
-  const sections = [VOR, ...STILE];
+  const sections = [VOR, COLOR_OUTPUT, ...STILE, ...generative.filter(({ params }) => params)];
   const styleState = Object.fromEntries(sections.map(({ id, params }) => [id, Object.fromEntries(params.map((def) => {
     const raw = query.get(`${id}.${def.key}`);
     return [def.key, raw === null ? def.value : parseValue(def, raw)];
   }))]));
-  const styleControls = createParameterControls(styleState, writeUrl, 'change');
+  const styleControls = createParameterControls(styleState, writeUrl, 250);
   const lastTool = Object.fromEntries(Object.entries(modes).map(([id, mode]) => [id, mode.items[0].id]));
-  const seeds = Object.fromEntries(generative.map(({ id }) => [id, Math.round(numberOr(query.get(`seed.${id}`), 2345))]));
+  const seeds = Object.fromEntries(generative.filter(({ usesSeed }) => usesSeed !== false)
+    .map(({ id }) => [id, Math.round(numberOr(query.get(`seed.${id}`), 2345))]));
   let text = query.get('text') || 'PLOT|ART';
   let photoFit = query.get('fit') === 'contain' ? 'contain' : 'cover';
   let vintagePaper = query.get('paper') === 'white' ? 'white' : 'vintage';
@@ -106,6 +113,7 @@
         if (value !== def.value) params.set(`${id}.${def.key}`, value);
       }
     }
+    threadArt.writeUrl(params);
     const url = `?${params}#${modeId}/${tool.id}`;
     if (url !== location.search + location.hash) history.replaceState(null, '', url);
   }
@@ -162,6 +170,7 @@
     if (modeId !== nextMode) $('metrics').open = nextMode !== 'foto';
     modeId = nextMode;
     tool = nextTool;
+    threadArt.activate(tool.id === 'fadengrafik');
     lastTool[modeId] = tool.id;
     showNavigation();
     showControls();
@@ -211,7 +220,7 @@
     const host = $('tool-controls');
     if (modeId === 'generativ') {
       host.innerHTML = `
-        <section class="inspector-section">
+        ${tool.usesSeed === false ? '' : `<section class="inspector-section">
           <h2>Variation</h2>
           <label class="field" for="seed">Seed</label>
           <div class="seed-row">
@@ -219,9 +228,28 @@
             <button type="button" id="reroll" title="Tastenkürzel R">Neu würfeln</button>
           </div>
           ${tool.id === 'wellen-text' ? '<label class="field">Relieftext<textarea id="relief-text" rows="3"></textarea></label>' : ''}
-        </section>`;
-      $('seed').addEventListener('change', (event) => changeSeed(event.target.value));
-      $('reroll').addEventListener('click', reroll);
+        </section>`}
+        ${tool.params ? `<section class="inspector-section"><h2>${tool.settingsTitle ?? 'Musterregler'}</h2><div id="generative-controls"></div>
+          ${tool.source ? '<p><a id="generative-source" target="_blank" rel="noopener noreferrer"></a></p>' : ''}</section>` : ''}`;
+      $('seed')?.addEventListener('change', (event) => changeSeed(event.target.value));
+      $('reroll')?.addEventListener('click', reroll);
+      if (tool.params) {
+        const controls = $('generative-controls');
+        const updateSource = () => {
+          if (!tool.source) return;
+          const link = $('generative-source');
+          const { href, label } = tool.source(styleState[tool.id]);
+          link.href = href;
+          link.textContent = label;
+        };
+        styleControls(tool, controls, () => {
+          updateSource();
+          queueRender(60);
+        }, ({ presets, rows, reset }) => {
+          controls.replaceChildren(...rows.values(), presets, reset);
+          updateSource();
+        });
+      }
       if (tool.id === 'wellen-text') {
         $('relief-text').value = text.replaceAll('|', '\n');
         $('relief-text').addEventListener('input', (event) => {
@@ -237,6 +265,12 @@
           <p id="file-name" class="file-name" role="status" hidden></p>
         </div>
         <div id="photo-controls" hidden>
+          <details class="inspector-section photo-disclosure" id="preprocessing">
+            <summary>Vorverarbeitung <span id="pre-status" class="disclosure-status"></span></summary>
+            <div id="pre-toggle"></div>
+            <div id="pre-controls"></div>
+          </details>
+          ${tool.id === 'fadengrafik' ? '<section class="inspector-section" id="thread-layout"></section>' : ''}
           <section class="inspector-section">
             <div class="section-heading">
               <h2>Stilregler</h2>
@@ -249,10 +283,9 @@
               <div id="fine-controls"></div>
             </details>
           </section>
-          <details class="inspector-section photo-disclosure" id="preprocessing">
-            <summary>Vorverarbeitung <span id="pre-status" class="disclosure-status"></span></summary>
-            <div id="pre-toggle"></div>
-            <div id="pre-controls"></div>
+          <details class="inspector-section photo-disclosure" id="color-output">
+            <summary>Farbauszüge &amp; Versatz <span id="color-output-status" class="disclosure-status"></span></summary>
+            <div id="color-output-controls"></div>
           </details>
           <details class="inspector-section photo-disclosure" id="photo-placement">
             <summary>Bildausschnitt</summary>
@@ -292,6 +325,26 @@
         preControls.replaceChildren(...rows.values(), presets, reset);
       });
       const updatePreStatus = () => { $('pre-status').textContent = styleState[tool.id].pre ? 'An' : 'Aus'; };
+      const updateOutputStatus = () => {
+        const enabled = styleState.farbversatz.enabled;
+        $('color-output-status').textContent = enabled ? 'An' : 'Aus';
+        if (tool.id === 'sieb') {
+          for (const label of ['Farben', 'Schwarzaufbau']) {
+            const field = host.querySelector(`#style-controls [aria-label="${label}"], #fine-controls [aria-label="${label}"]`);
+            if (field) field.closest('label').hidden = enabled;
+          }
+        }
+      };
+      const outputControls = $('color-output-controls');
+      styleControls(COLOR_OUTPUT, outputControls, () => {
+        updateOutputStatus();
+        queueRender(60);
+      }, ({ presets, rows, reset }) => {
+        if (tool.id === 'fadengrafik') {
+          for (const key of rows.keys()) if (key === 'count' || key.startsWith('ink')) rows.delete(key);
+        }
+        outputControls.replaceChildren(...rows.values(), presets, reset);
+      });
       const styleHost = $('style-controls');
       const primary = primaryPhotoParams[tool.id] || [];
       styleControls(tool, styleHost, () => {
@@ -302,9 +355,13 @@
         $('pre-toggle').replaceChildren(preToggle);
         rows.delete('pre');
         styleHost.replaceChildren(...primary.map((key) => rows.get(key)));
+        if (tool.id === 'fadengrafik') rows.get('pins').hidden = threadArt.free;
         $('fine-controls').replaceChildren(...[...rows].filter(([key]) => !primary.includes(key)).map(([, row]) => row), presets, reset);
+        updateOutputStatus();
       });
+      if (tool.id === 'fadengrafik') threadArt.mount($('thread-layout'));
       updatePreStatus();
+      updateOutputStatus();
       showPhotoControls();
     } else {
       host.innerHTML = `
@@ -422,13 +479,17 @@
 
   function photoPlot(style, page, base, current) {
     const params = styleState[style.id];
+    const thread = style.id === 'fadengrafik' ? threadArt.settings() : null;
+    const output = colorOutputOptions(styleState.farbversatz, thread?.colors);
     const image = params.pre === false ? base.raw : getProcessedPhoto(base);
-    const key = JSON.stringify([style.id, params, style.usesPenWidth?.(params) ? page.nib : null]);
+    const key = JSON.stringify([style.id, params, style.usesPenWidth?.(params) ? page.nib : null, thread, output]);
     if (current?.base === base && current.key === key && current.image === image) return current;
-    const plot = generatePhotoStyle(style, image, { ...page, clip: base.clip }, { ...params, pen: page.nib });
-    const basename = photoName.replace(/\.[^.]*$/, '') || 'foto';
-    const seed = params.seed === undefined ? '' : `-${params.seed}`;
-    return { key, plot, image, base, filename: `${basename}-${style.id}${seed}.svg` };
+    const clip = thread?.nails ? photoClip(photo, page, 'cover') : base.clip;
+    const settings = { ...params, ...thread, pen: page.nib };
+    const plotPage = { ...page, clip };
+    const plot = output ? generatePhotoColorOutput(style, image, plotPage, settings, output) : generatePhotoStyle(style, image, plotPage, settings);
+    const filename = photoStyleFilename(style, photoName, params);
+    return { key, plot, image, base, filename: output ? filename.replace(/\.svg$/, '-farbversatz.svg') : filename };
   }
 
   async function compareStyles() {
@@ -492,13 +553,20 @@
       const geometry = [width, height, margin, tool.id];
       if (modeId === 'generativ') {
         const seed = seeds[tool.id];
-        const key = JSON.stringify([...geometry, seed, tool.id === 'wellen-text' ? text : null, studioSketches.get(tool.id).usesPenWidth ? nib : null]);
+        const params = tool.params ? styleState[tool.id] : null;
+        const usesPenWidth = tool.usesPenWidth || studioSketches.get(tool.id)?.usesPenWidth;
+        const key = JSON.stringify([...geometry, seed, params, tool.id === 'wellen-text' ? text : null, usesPenWidth ? nib : null]);
         if (result?.key !== key) {
-          if (!studioP5) showEmpty('Zeichenwerkzeuge werden geladen …');
-          const instance = await getStudioP5();
-          if (id !== renderId) return;
-          const plot = generateSketch(instance, tool.id, page, seed, text);
-          setResult({ key, plot, filename: `${tool.id}-${seed}.svg` });
+          let plot;
+          if (tool.render) {
+            plot = tool.render(page, seed, params);
+          } else {
+            if (!studioP5) showEmpty('Zeichenwerkzeuge werden geladen …');
+            const instance = await getStudioP5();
+            if (id !== renderId) return;
+            plot = generateSketch(instance, tool.id, page, seed, text);
+          }
+          setResult({ key, plot, filename: tool.filename?.(params) ?? `${tool.id}-${seed}.svg` });
         }
       } else if (modeId === 'foto') {
         setResult(photoPlot(tool, page, getPhotoBase(), result));
@@ -513,7 +581,7 @@
         $('poster-note').hidden = nib <= 5.2 * result.poster.scale / 4.5;
       }
       paint();
-      $('export').disabled = false;
+      $('export').disabled = tool.id === 'fadengrafik' && !threadArt.canExport;
     } catch (error) {
       if (id !== renderId) return;
       console.error(error);
@@ -523,6 +591,7 @@
   }
 
   function showEmpty(message, action, callback) {
+    threadArt.paint(false);
     $('canvas').hidden = true;
     $('poster').hidden = true;
     $('sheet').dataset.paper = 'white';
@@ -548,9 +617,11 @@
     $('poster').hidden = !result.poster;
     $('sheet').dataset.paper = result.poster ? vintagePaper : 'white';
     const { plot, base } = result;
+    threadArt.paint(tool.id === 'fadengrafik' && Boolean(base));
+    $('photo-preview').hidden = modeId !== 'foto' || !photo || threadArt.editing;
     if (!plot) return;
-    const source = base && showSource ? getProcessedPhoto(base) : null;
-    const underlay = !source && base && underlays.has(tool.id) ? result.image : null;
+    const source = base && showSource && !threadArt.editing ? getProcessedPhoto(base) : null;
+    const underlay = base && !source && (threadArt.editing || underlays.has(tool.id)) ? result.image : null;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const pixelsPerMm = Math.min(scale * dpr, 2048 / Math.max(plot.w, plot.h));
     const nib = page.nib;
@@ -662,17 +733,23 @@
     }));
   }
 
-  function exportSVG() {
-    if (!result || $('export').disabled) return;
-    if (result.plot) {
-      result.plot.saveSVG(result.filename, page.nib);
-    } else {
-      const a = document.createElement('a');
-      a.href = result.url;
-      a.download = result.filename;
-      a.click();
-    }
-  }
+  const exportSVG = setupStudioExport(() => {
+    if (!result || $('export').disabled) return null;
+    return { filename: result.filename, svg: result.plot ? result.plot.toSVG(page.nib) : result.poster.svg };
+  });
+
+  const threadArt = createStringArtControls(query, {
+    page: () => page,
+    area: () => photoStringPinArea(photoClip(photo, page, 'cover'), page.nib),
+    circle: () => photoStringCircle(getPhotoBase().clip, page.nib, styleState.fadengrafik.pins).pins,
+    redraw: paint,
+    change: () => {
+      const circleCount = $('style-controls')?.querySelector('[aria-label="Randpunkte"]');
+      if (circleCount) circleCount.closest('label').hidden = threadArt.free;
+      writeUrl();
+      queueRender(40);
+    },
+  });
 
   for (const [id, [width, height, label]] of Object.entries(PAPER)) {
     $('format').add(new Option(`${label} · ${width} × ${height} mm`, id));
@@ -728,7 +805,7 @@
     if (event.ctrlKey || event.metaKey || event.altKey || event.target.matches?.('input,textarea,select,button,[contenteditable]')) return;
     if (event.key === 's') exportSVG();
     if (modeId !== 'generativ') return;
-    if (event.key === 'r') reroll();
+    if (event.key === 'r' && tool.usesSeed !== false) reroll();
     if (event.key === 't' && tool.id === 'wellen-text') $('relief-text').focus();
   });
   refreshPage();

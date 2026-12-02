@@ -1,0 +1,181 @@
+<style>
+  #plotter-stilprobe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; color: var(--foreground); }
+  #plotter-stilprobe figure { min-width: 0; margin: 0; }
+  #plotter-stilprobe canvas { display: block; width: 100%; height: auto; }
+  #plotter-stilprobe figcaption { margin-top: .35rem; }
+  @media (max-width: 590px) { #plotter-stilprobe { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+<div id="plotter-stilprobe" role="group" aria-label="Vier Ansichten desselben künstlichen Bergmotivs">
+  <figure><canvas width="360" height="360" role="img" aria-label="Bergsilhouette und Mond als Graustufenmotiv"></canvas><figcaption>Testmotiv</figcaption></figure>
+  <figure><canvas width="360" height="360" role="img" aria-label="Berg und Mond aus paarweise angeordneten Viertelkreisen"></canvas><figcaption>Foto × Truchet</figcaption></figure>
+  <figure><canvas width="360" height="360" role="img" aria-label="Berg und Mond, gezeichnet aus einer zusammenhängenden Linie zwischen Tonwertpunkten"></canvas><figcaption>TSP-Linie</figcaption></figure>
+  <figure><canvas width="360" height="360" role="img" aria-label="Berg und Mond aus Sehnen zwischen Punkten auf einem Kreis"></canvas><figcaption>Fadengrafik</figcaption></figure>
+</div>
+<script>
+(() => {
+  const root = document.getElementById('plotter-stilprobe');
+  const contexts = Array.from(root.querySelectorAll('canvas'), (canvas) => canvas.getContext('2d'));
+  const size = 180;
+  const center = size / 2;
+  const radius = 83;
+  const clamp = (x) => Math.min(1, Math.max(0, x));
+  const ridge = [[-1, .61], [-.72, .43], [-.52, .48], [-.18, -.12], [.04, .20], [.24, .12], [.55, .51], [.72, .39], [1, .56]];
+
+  function tone(x, y) {
+    const u = (x - center) / radius;
+    const v = (y - center) / radius;
+    if (u * u + v * v >= 1) return 0;
+    const sky = .085 + .07 * clamp((v + .42) * 1.5);
+    const moon = .52 * clamp((.25 - Math.hypot(u - .34, v + .42)) * 55);
+    const right = ridge.findIndex(([edge]) => edge > u);
+    const [xa, ya] = ridge[right - 1];
+    const [xb, yb] = ridge[right];
+    const height = ya + (yb - ya) * (u - xa) / (xb - xa);
+    const slope = clamp((v - height) * 43);
+    const face = (right % 2 ? .54 : .87) + .09 * Math.sin(22 * u - 6 * v);
+    return clamp((sky + moon) * (1 - slope) + face * slope);
+  }
+
+  function drawTone(ctx) {
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const opacity = tone(x + .5, y + .5);
+        if (opacity === 0) continue;
+        ctx.globalAlpha = opacity;
+        ctx.fillRect(x, y, 1, 1);
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function drawTruchet(ctx) {
+    const step = 6;
+    const half = step / 2;
+    for (let y = 0; y < size; y += step) {
+      for (let x = 0; x < size; x += step) {
+        const value = tone(x + half, y + half);
+        if (value === 0) continue;
+        const gx = tone(x + step, y + half) - tone(x, y + half);
+        const gy = tone(x + half, y + step) - tone(x + half, y);
+        const flipped = Math.abs(gx * gy) > .005 ? gx * gy > 0 : Math.sin(x * .075 + y * .11) > 0;
+        const offsets = value > .46 ? [-1.2, 0, 1.2] : [0];
+        ctx.lineWidth = value > .3 ? .78 : .44;
+        for (const offset of offsets) {
+          const r = half + offset;
+          const s = half - offset;
+          ctx.beginPath();
+          ctx.arc(x + (flipped ? step : 0), y, r, flipped ? Math.PI / 2 : 0, flipped ? Math.PI : Math.PI / 2);
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(x + (flipped ? 0 : step), y + step, s, flipped ? -Math.PI / 2 : Math.PI, flipped ? 0 : Math.PI * 1.5);
+          ctx.stroke();
+        }
+      }
+    }
+  }
+
+  const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+
+  function stipple() {
+    let state = 10373;
+    function random() {
+      state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+      return state / 4294967296;
+    }
+    const points = [];
+    for (let y = 1; y < size; y += 2.5) {
+      for (let x = 1; x < size; x += 2.5) {
+        const point = [x + 1.6 * (random() - .5), y + 1.6 * (random() - .5)];
+        if (random() < Math.pow(tone(...point), 1.9)) points.push(point);
+      }
+    }
+    return points;
+  }
+
+  function drawTour(ctx) {
+    const points = stipple();
+    const tour = [points.pop()];
+    while (points.length) {
+      const start = tour.at(-1);
+      let nearest = 0;
+      for (let i = 1; i < points.length; i++) {
+        if (distance(start, points[i]) < distance(start, points[nearest])) nearest = i;
+      }
+      tour.push(points.splice(nearest, 1)[0]);
+    }
+    // Two local 2-opt passes shorten crossings without changing sampled points.
+    for (let pass = 0; pass < 2; pass++) {
+      for (let a = 0; a < tour.length - 3; a++) {
+        for (let b = a + 2; b < Math.min(tour.length - 1, a + 80); b++) {
+          if (distance(tour[a], tour[b]) + distance(tour[a + 1], tour[b + 1]) >=
+              distance(tour[a], tour[a + 1]) + distance(tour[b], tour[b + 1])) continue;
+          tour.splice(a + 1, b - a, ...tour.slice(a + 1, b + 1).reverse());
+        }
+      }
+    }
+    ctx.lineWidth = .63;
+    ctx.beginPath();
+    ctx.moveTo(...tour[0]);
+    for (const point of tour.slice(1)) ctx.lineTo(...point);
+    ctx.stroke();
+  }
+
+  function drawChords(ctx) {
+    const count = 96;
+    const pins = Array.from({ length: count }, (_, i) => {
+      const a = i * Math.PI * 2 / count;
+      return [center + radius * Math.cos(a), center + radius * Math.sin(a)];
+    });
+    const residual = Float32Array.from({ length: size * size }, (_, i) => tone(i % size + .5, Math.floor(i / size) + .5));
+    const used = new Set();
+    let start = 25;
+    ctx.lineWidth = .5;
+    ctx.globalAlpha = .29;
+    for (let run = 0; run < 400; run++) {
+      const [x0, y0] = pins[start];
+      let best;
+      let bestScore = .045;
+      for (let gap = 7; gap <= count - 7; gap++) {
+        const end = (start + gap) % count;
+        const key = Math.min(start, end) * count + Math.max(start, end);
+        if (used.has(key)) continue;
+        const [x1, y1] = pins[end];
+        const n = Math.ceil(distance(pins[start], pins[end]));
+        const pixels = Array.from({ length: n }, (_, j) => {
+          const t = (j + .5) / n;
+          return Math.floor(y0 + (y1 - y0) * t) * size + Math.floor(x0 + (x1 - x0) * t);
+        });
+        const score = pixels.reduce((sum, i) => sum + residual[i], 0) / n;
+        if (score <= bestScore) continue;
+        bestScore = score;
+        best = { end, key, pixels };
+      }
+      if (!best) break;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(...pins[best.end]);
+      ctx.stroke();
+      used.add(best.key);
+      for (const i of best.pixels) residual[i] -= .16;
+      start = best.end;
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function draw() {
+    const ink = getComputedStyle(root).color;
+    [drawTone, drawTruchet, drawTour, drawChords].forEach((render, i) => {
+      const ctx = contexts[i];
+      ctx.setTransform(2, 0, 0, 2, 0, 0);
+      ctx.clearRect(0, 0, size, size);
+      ctx.fillStyle = ink;
+      ctx.strokeStyle = ink;
+      render(ctx);
+    });
+  }
+
+  draw();
+  new MutationObserver(draw).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+})();
+</script>

@@ -193,15 +193,15 @@ function preprocessImage(img, o) {
   return img.withPixels(px);
 }
 
-// Kastenfilter in x- oder y-Richtung (Radius r Pixel), 3 Kanäle.
-function boxBlur(src, w, h, r, horizontal) {
+// Kastenfilter in x- oder y-Richtung (Radius r Pixel).
+function boxBlur(src, w, h, r, horizontal, channels = 3) {
   const out = new Float32Array(src.length);
   const len = horizontal ? w : h;
   const lines = horizontal ? h : w;
-  const step = horizontal ? 3 : w * 3;
+  const step = horizontal ? channels : w * channels;
   for (let l = 0; l < lines; l++) {
-    const base = horizontal ? l * w * 3 : l * 3;
-    for (let c = 0; c < 3; c++) {
+    const base = horizontal ? l * w * channels : l * channels;
+    for (let c = 0; c < channels; c++) {
       let sum = 0;
       const at = (i) => src[base + Math.min(Math.max(i, 0), len - 1) * step + c];
       for (let i = -r; i <= r; i++) sum += at(i);
@@ -212,6 +212,27 @@ function boxBlur(src, w, h, r, horizontal) {
     }
   }
   return out;
+}
+
+// Zerlegt RGB-Dunkelheit in nichtnegative Farbanteile für die gewählten Stifte.
+function createPhotoInkSeparator(colors) {
+  const absorption = colors.map((hex) => [1, 3, 5].map((i) => 1 - parseInt(hex.slice(i, i + 2), 16) / 255));
+  const powers = absorption.map(([r, g, b]) => r * r + g * g + b * b);
+  return (r, g, b, amounts) => {
+    amounts.fill(0);
+    for (let pass = 0; pass < 6; pass++) {
+      for (let ink = 0; ink < absorption.length; ink++) {
+        if (powers[ink] < 0.001) continue;
+        const [ar, ag, ab] = absorption[ink];
+        const step = (r * ar + g * ag + b * ab) / powers[ink];
+        const delta = Math.min(1 - amounts[ink], Math.max(-amounts[ink], step));
+        amounts[ink] += delta;
+        r -= delta * ar;
+        g -= delta * ag;
+        b -= delta * ab;
+      }
+    }
+  };
 }
 
 // Kleiner reproduzierbarer Zufallsgenerator (mulberry32) -> Funktion, die 0..1 liefert.

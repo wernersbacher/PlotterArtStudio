@@ -199,22 +199,25 @@ const STILE = [
   // -------------------------------------------------------------------------
   {
     id: 'stroem',
+    exportId: ({ field }) => field === 'bluete' ? 'stroem' : `stroem-${field}`,
     title: 'Strömungslinien / Blütenringe',
-    info: 'Gleichmäßig verteilte Linien um blütenförmige Ringe, enger beieinander wo dunkler. Die Richtung folgt den Bildkonturen (Strukturtensor); wo das Bild flach ist, übernehmen die Blütenringe.',
+    info: 'Dunkle Bildbereiche bekommen engere Linien. Die Richtung folgt den Bildkonturen. Wo klare Konturen fehlen, übernehmen Blütenringe, ein Noise-Feld, Wirbel oder parallele Wellen.',
     params: [
+      { key: 'field', label: 'Grundfeld', type: 'select', value: 'bluete', options: [['bluete', 'Blütenringe'], ['noise', 'Noise-Feld'], ['wirbel', 'Wirbel'], ['wellen', 'Parallele Wellen']] },
       { key: 'dMin', label: 'Abstand dunkel', type: 'range', min: 0.3, max: 3, step: 0.05, value: 0.5, unit: 'mm' },
       { key: 'dMax', label: 'Abstand hell', type: 'range', min: 0.8, max: 10, step: 0.1, value: 4.5, unit: 'mm' },
       { key: 'gamma', label: 'Gamma (höher = heller)', type: 'range', min: 0.3, max: 3, step: 0.05, value: 0.7 },
       { key: 'test', label: 'Annäherung', type: 'range', min: 0.2, max: 1, step: 0.05, value: 0.6, unit: '× Abstand' },
       { key: 'maxLen', label: 'max. Linienlänge', type: 'range', min: 2, max: 300, step: 1, value: 15, unit: 'mm' },
       { key: 'minLen', label: 'min. Linienlänge', type: 'range', min: 0.3, max: 10, step: 0.1, value: 1.5, unit: 'mm' },
-      { key: 'infl', label: 'Bildkonturen', type: 'range', min: 0, max: 1, step: 0.05, value: 0.85, unit: '(0 = nur Blüte)' },
+      { key: 'infl', label: 'Bildkonturen', type: 'range', min: 0, max: 1, step: 0.05, value: 0.85, unit: '(0 = nur Grundfeld)' },
       { key: 'smooth', label: 'Konturen glätten', type: 'range', min: 0.5, max: 10, step: 0.25, value: 1, unit: 'mm' },
-      { key: 'petals', label: 'Blütenblätter', type: 'range', min: 0, max: 16, step: 1, value: 6 },
-      { key: 'depth', label: 'Blütentiefe', type: 'range', min: 0, max: 0.9, step: 0.01, value: 0.35 },
-      { key: 'rot', label: 'Blüte drehen', type: 'range', min: 0, max: 360, step: 1, value: 0, unit: '°' },
-      { key: 'cx', label: 'Zentrum x', type: 'range', min: 0, max: 1, step: 0.01, value: 0.5 },
-      { key: 'cy', label: 'Zentrum y', type: 'range', min: 0, max: 1, step: 0.01, value: 0.5 },
+      { key: 'petals', label: 'Blütenblätter', type: 'range', min: 0, max: 16, step: 1, value: 6, showIf: ({ field }) => field === 'bluete' },
+      { key: 'depth', label: 'Blütentiefe', type: 'range', min: 0, max: 0.9, step: 0.01, value: 0.35, showIf: ({ field }) => field === 'bluete' },
+      { key: 'fieldScale', label: 'Größe des Grundfelds', type: 'range', min: 8, max: 90, step: 1, value: 28, unit: 'mm', showIf: ({ field }) => field !== 'bluete' },
+      { key: 'rot', label: 'Grundfeld drehen', type: 'range', min: 0, max: 360, step: 1, value: 0, unit: '°' },
+      { key: 'cx', label: 'Zentrum x', type: 'range', min: 0, max: 1, step: 0.01, value: 0.5, showIf: ({ field }) => field === 'bluete' || field === 'wirbel' },
+      { key: 'cy', label: 'Zentrum y', type: 'range', min: 0, max: 1, step: 0.01, value: 0.5, showIf: ({ field }) => field === 'bluete' || field === 'wirbel' },
       PRE_PARAM,
       { key: 'seed', label: 'Seed', type: 'seed', value: 1 },
     ],
@@ -261,27 +264,13 @@ const STILE = [
       // Pfeilrichtung, so lassen sich Richtungen sauber mitteln.
       const fx = new Float32Array(W * H);
       const fy = new Float32Array(W * H);
-      const ccx = c.x0 + cw * p.cx;
-      const ccy = c.y0 + ch * p.cy;
-      const rot = p.rot * RAD;
-      const flower = (x, y) => {
-        const r = Math.hypot(x - ccx, y - ccy);
-        const phi = Math.atan2(y - ccy, x - ccx) - rot;
-        return r / (1 + p.depth * Math.cos(p.petals * phi));
-      };
+      const baseDirection = photoFlowDirection(p, c);
       for (let j = 0; j < H; j++) {
         for (let i = 0; i < W; i++) {
           const k = j * W + i;
           const x = c.x0 + i / R;
           const y = c.y0 + j / R;
-          // Blütenringe = Höhenlinien von flower(): Tangente ⟂ Gradient
-          const h = 0.05;
-          const gx = flower(x + h, y) - flower(x - h, y);
-          const gy = flower(x, y + h) - flower(x, y - h);
-          const gl = gx * gx + gy * gy || 1;
-          // Tangente ⟂ Gradient -> doppelter Winkel = -(Gradient doppelt)
-          let vx = -(gx * gx - gy * gy) / gl;
-          let vy = -(2 * gx * gy) / gl;
+          let [vx, vy] = baseDirection(x, y);
           // Bildkonturen: Tangente entlang der Kanten (kleinerer Eigenwert)
           if (coh[k] > 0 && p.infl > 0) {
             const w = (p.infl * coh[k]) / (coh[k] + cohMean);
@@ -444,16 +433,19 @@ const STILE = [
   // -------------------------------------------------------------------------
   {
     id: 'flaechen',
-    usesPenWidth: ({ muster }) => muster === 'mix' || muster === 'punkte',
+    exportId: ({ muster }) => muster === 'truchet' ? 'foto-truchet' : 'flaechen',
+    usesPenWidth: ({ muster }) => ['mix', 'punkte', 'truchet'].includes(muster),
     title: 'Flächen-Muster',
     info: 'Das Foto wird in Tonstufen zerlegt; jede Stufe wird mit einem Muster gefüllt, dunklere Stufen dichter. Optional mit Umrissen. Glätten/Weichzeichnen ergibt ruhigere Flächen.',
     params: [
       { key: 'levels', label: 'Tonstufen', type: 'range', min: 2, max: 7, step: 1, value: 4 },
-      { key: 'muster', label: 'Muster', type: 'select', value: 'mix', options: [['mix', 'gemischt je Stufe'], ['schraffur', 'Schraffur'], ['kreuz', 'Kreuzschraffur'], ['zickzack', 'Zickzack'], ['wellen', 'Wellen'], ['ringe', 'konzentrische Ringe'], ['spirale', 'Spirale'], ['punkte', 'Punkte']] },
-      { key: 'gapDark', label: 'Abstand dunkelste', type: 'range', min: 0.4, max: 5, step: 0.1, value: 1, unit: 'mm' },
-      { key: 'gapLight', label: 'Abstand hellste', type: 'range', min: 0.8, max: 12, step: 0.1, value: 3.5, unit: 'mm' },
-      { key: 'angle', label: 'Winkel', type: 'range', min: 0, max: 180, step: 1, value: 45, unit: '°' },
-      { key: 'angleStep', label: 'Winkel je Stufe', type: 'range', min: 0, max: 90, step: 1, value: 30, unit: '°' },
+      { key: 'muster', label: 'Muster', type: 'select', value: 'mix', options: [['mix', 'gemischt je Stufe'], ['schraffur', 'Schraffur'], ['kreuz', 'Kreuzschraffur'], ['zickzack', 'Zickzack'], ['wellen', 'Wellen'], ['ringe', 'konzentrische Ringe'], ['spirale', 'Spirale'], ['punkte', 'Punkte'], ['truchet', 'Truchet-Kacheln']] },
+      { key: 'gapDark', label: 'Abstand dunkelste', type: 'range', min: 0.4, max: 5, step: 0.1, value: 1, unit: 'mm', showIf: ({ muster }) => muster !== 'truchet' },
+      { key: 'gapLight', label: 'Abstand hellste', type: 'range', min: 0.8, max: 12, step: 0.1, value: 3.5, unit: 'mm', showIf: ({ muster }) => muster !== 'truchet' },
+      { key: 'tile', label: 'Kachelgröße', type: 'range', min: 3, max: 20, step: 0.5, value: 6, unit: 'mm', showIf: ({ muster }) => muster === 'truchet' },
+      { key: 'tileEdges', label: 'Bögen an Bildkanten ausrichten', type: 'check', value: true, showIf: ({ muster }) => muster === 'truchet' },
+      { key: 'angle', label: 'Winkel', type: 'range', min: 0, max: 180, step: 1, value: 45, unit: '°', showIf: ({ muster }) => muster !== 'truchet' },
+      { key: 'angleStep', label: 'Winkel je Stufe', type: 'range', min: 0, max: 90, step: 1, value: 30, unit: '°', showIf: ({ muster }) => muster !== 'truchet' },
       { key: 'gamma', label: 'Gamma (höher = heller)', type: 'range', min: 0.3, max: 3, step: 0.05, value: 1 },
       { key: 'smooth', label: 'Flächen glätten', type: 'range', min: 0, max: 5, step: 0.25, value: 1, unit: 'mm' },
       { key: 'empty', label: 'hellste Stufe frei lassen', type: 'check', value: true },
@@ -461,7 +453,7 @@ const STILE = [
       { key: 'minLen', label: 'min. Strichlänge', type: 'range', min: 0.2, max: 5, step: 0.1, value: 0.8, unit: 'mm' },
       PRE_PARAM,
     ],
-    generate(plot, img, p) {
+    generate(plot, img, p, rng) {
       const c = plot.clip;
       const n = p.levels;
 
@@ -469,22 +461,19 @@ const STILE = [
       const R = 2;
       const W = Math.ceil((c.x1 - c.x0) * R) + 1;
       const H = Math.ceil((c.y1 - c.y0) * R) + 1;
-      let g3 = new Float32Array(W * H * 3);
+      let dark = new Float32Array(W * H);
       for (let j = 0; j < H; j++) {
         for (let i = 0; i < W; i++) {
-          const d = Math.pow(1 - img.lum(c.x0 + i / R, c.y0 + j / R), p.gamma);
-          g3[(j * W + i) * 3] = g3[(j * W + i) * 3 + 1] = g3[(j * W + i) * 3 + 2] = d;
+          dark[j * W + i] = Math.pow(1 - img.lum(c.x0 + i / R, c.y0 + j / R), p.gamma);
         }
       }
       const rs = Math.round(p.smooth * R);
       if (rs > 0) {
         for (let pass = 0; pass < 2; pass++) {
-          g3 = boxBlur(g3, W, H, rs, true);
-          g3 = boxBlur(g3, W, H, rs, false);
+          dark = boxBlur(dark, W, H, rs, true, 1);
+          dark = boxBlur(dark, W, H, rs, false, 1);
         }
       }
-      const dark = new Float32Array(W * H);
-      for (let k = 0; k < W * H; k++) dark[k] = g3[k * 3];
       const darkAt = (x, y) => {
         const gx = Math.min(Math.max((x - c.x0) * R, 0), W - 1.001);
         const gy = Math.min(Math.max((y - c.y0) * R, 0), H - 1.001);
@@ -500,20 +489,24 @@ const STILE = [
       // Muster von hell nach dunkel für "gemischt"
       const MIX = ['punkte', 'wellen', 'schraffur', 'zickzack', 'kreuz'];
       const first = p.empty ? 1 : 0;
-      for (let L = first; L < n; L++) {
-        const f = n - 1 === first ? 1 : (L - first) / (n - 1 - first); // 0 = hellste gezeichnete, 1 = dunkelste
-        const gap = p.gapLight + (p.gapDark - p.gapLight) * f;
-        const angle = p.angle + p.angleStep * L;
-        const kind = p.muster === 'mix' ? MIX[Math.round(f * (MIX.length - 1))] : p.muster;
-        const inLevel = (q) => levelAt(q[0], q[1]) === L;
+      if (p.muster === 'truchet') {
+        drawPhotoTruchet(plot, p, rng, darkAt, first);
+      } else {
+        for (let L = first; L < n; L++) {
+          const f = n - 1 === first ? 1 : (L - first) / (n - 1 - first); // 0 = hellste gezeichnete, 1 = dunkelste
+          const gap = p.gapLight + (p.gapDark - p.gapLight) * f;
+          const angle = p.angle + p.angleStep * L;
+          const kind = p.muster === 'mix' ? MIX[Math.round(f * (MIX.length - 1))] : p.muster;
+          const inLevel = (q) => levelAt(q[0], q[1]) === L;
 
-        if (kind === 'punkte') {
-          const r = Math.max(p.pen / 2, gap * 0.15);
-          for (const q of patDots(c, gap, angle)) if (inLevel(q)) plot.circle(q[0], q[1], r);
-          continue;
-        }
-        for (const line of patternLines(kind, c, gap, angle)) {
-          for (const run of maskSplit(line, inLevel, p.minLen)) plot.polyline(simplifyPolyline(run, 0.02));
+          if (kind === 'punkte') {
+            const r = Math.max(p.pen / 2, gap * 0.15);
+            for (const q of patDots(c, gap, angle)) if (inLevel(q)) plot.circle(q[0], q[1], r);
+            continue;
+          }
+          for (const line of patternLines(kind, c, gap, angle)) {
+            for (const run of maskSplit(line, inLevel, p.minLen)) plot.polyline(simplifyPolyline(run, 0.02));
+          }
         }
       }
 
@@ -525,6 +518,68 @@ const STILE = [
         }
       }
     },
+  },
+  {
+    id: 'stippling',
+    exportId: ({ mode }) => mode === 'tsp' ? 'tsp' : 'stippling',
+    usesPenWidth: () => true,
+    title: 'Stippling / TSP-Linie',
+    info: 'Dunkle Bildbereiche bekommen mehr Punkte. Zeichne sie als kleine Markierungen oder verbinde dieselben Punkte zu einer durchgehenden Linie.',
+    params: [
+      { key: 'mode', label: 'Ausgabe', type: 'select', value: 'punkte', options: [['punkte', 'Punkte'], ['tsp', 'TSP-Linie']] },
+      { key: 'count', label: 'Punkte bei Vollschwarz', type: 'range', min: 100, max: 5000, step: 50, value: 2200 },
+      { key: 'gamma', label: 'Gamma (höher = heller)', type: 'range', min: 0.3, max: 3, step: 0.05, value: 1.1 },
+      { key: 'cutoff', label: 'Helle Töne freilassen', type: 'range', min: 0, max: 0.5, step: 0.01, value: 0.1 },
+      { key: 'mark', label: 'Punktform', type: 'select', value: 'kreis', options: [['kreis', 'Kleiner Kreis'], ['strich', 'Kurzer Strich']], showIf: ({ mode }) => mode === 'punkte' },
+      { key: 'markSize', label: 'Durchmesser / Strichlänge', type: 'range', min: 0.2, max: 2, step: 0.05, value: 0.3, unit: 'mm', showIf: ({ mode }) => mode === 'punkte' },
+      PRE_PARAM,
+      { key: 'seed', label: 'Seed', type: 'seed', value: 1 },
+    ],
+    generate: drawPhotoStipple,
+  },
+  {
+    id: 'fadengrafik',
+    usesPenWidth: () => true,
+    title: 'Fadengrafik',
+    info: 'Linien springen zwischen Nägeln und bauen das Motiv durch Überlagerung auf. Bei mehreren Stiften richten sich die Verbindungen nach den Bildfarben.',
+    params: [
+      { key: 'pins', label: 'Randpunkte', type: 'range', min: 32, max: 200, step: 4, value: 144 },
+      { key: 'lines', label: 'Maximale Verbindungen', type: 'range', min: 50, max: 2500, step: 50, value: 700 },
+      { key: 'gamma', label: 'Gamma (höher = heller)', type: 'range', min: 0.3, max: 3, step: 0.05, value: 1.15 },
+      { key: 'cutoff', label: 'Helle Töne freilassen', type: 'range', min: 0, max: 0.5, step: 0.01, value: 0.12 },
+      PRE_PARAM,
+    ],
+    generate: drawPhotoStringArt,
+  },
+  {
+    id: 'konturwachstum',
+    usesPenWidth: () => true,
+    title: 'Wachsende Konturen',
+    info: 'Tonwertkonturen wachsen durch zusätzliche Kurvenpunkte, vor allem an dunklen Stellen. Die wachsende Linie faltet sich zu organischen Formen.',
+    params: [
+      { key: 'threshold', label: 'Konturschwelle', type: 'range', min: 0.05, max: 0.95, step: 0.01, value: 0.45 },
+      { key: 'steps', label: 'Wachstumsschritte', type: 'range', min: 0, max: 60, step: 1, value: 32 },
+      { key: 'spacing', label: 'Abstand der Falten', type: 'range', min: 0.8, max: 6, step: 0.1, value: 2, unit: 'mm' },
+      { key: 'count', label: 'Maximale Startkonturen', type: 'range', min: 1, max: 12, step: 1, value: 3 },
+      { key: 'strength', label: 'Wachstumsrate', type: 'range', min: 0.1, max: 1, step: 0.05, value: 0.65 },
+      { key: 'smooth', label: 'Startkonturen glätten', type: 'range', min: 0, max: 5, step: 0.25, value: 1.25, unit: 'mm' },
+      PRE_PARAM,
+      { key: 'seed', label: 'Seed', type: 'seed', value: 1 },
+    ],
+    generate: drawPhotoContourGrowth,
+  },
+  {
+    id: 'kanten',
+    title: 'Kantenerkennung',
+    info: 'Canny erkennt Helligkeitssprünge. Schwächere Kanten bleiben erhalten, wenn sie an eine starke Kante anschließen. Das Ergebnis sind dünne Linien entlang der Bildkanten.',
+    params: [
+      { key: 'smooth', label: 'Rauschen glätten', type: 'range', min: 0.15, max: 3, step: 0.05, value: 0.5, unit: 'mm' },
+      { key: 'sensitivity', label: 'Empfindlichkeit', type: 'range', min: 0, max: 1, step: 0.05, value: 0.65 },
+      { key: 'minLen', label: 'Kürzeste Linie', type: 'range', min: 0.2, max: 20, step: 0.1, value: 2, unit: 'mm' },
+      { key: 'weak', label: 'Schwelle für schwache Kanten', type: 'range', min: 0.1, max: 0.9, step: 0.05, value: 0.45 },
+      PRE_PARAM,
+    ],
+    generate: drawPhotoEdges,
   },
 ];
 
@@ -674,27 +729,27 @@ function contourLines(v, W, H, t, toMm) {
       }
     }
   }
-  return joinSegments(segs);
+  return joinPolylines(segs);
 }
 
-// Verbindet Strecken mit gemeinsamen Endpunkten zu möglichst langen Polylines.
-function joinSegments(segs) {
+// Verbindet Pfade mit gemeinsamen Endpunkten zu möglichst langen Polylines.
+function joinPolylines(paths) {
   const key = (q) => q[0].toFixed(4) + ',' + q[1].toFixed(4);
   const at = new Map();
-  segs.forEach((s, i) => {
-    for (const q of s) {
+  paths.forEach((path, i) => {
+    for (const q of [path[0], path.at(-1)]) {
       const k = key(q);
       if (!at.has(k)) at.set(k, []);
       at.get(k).push(i);
     }
   });
-  const used = new Uint8Array(segs.length);
+  const used = new Uint8Array(paths.length);
   const next = (q) => {
     for (const i of at.get(key(q)) || []) if (!used[i]) return i;
     return -1;
   };
   const out = [];
-  for (let s = 0; s < segs.length; s++) {
+  for (let s = 0; s < paths.length; s++) {
     if (used[s]) continue;
     used[s] = 1;
     // vom Startsegment aus in beide Richtungen weiterlaufen
@@ -704,12 +759,16 @@ function joinSegments(segs) {
         const i = next(end);
         if (i < 0) return line;
         used[i] = 1;
-        const [a, b] = segs[i];
-        line.push(key(a) === key(end) ? b : a);
+        const path = paths[i];
+        if (key(path[0]) === key(end)) {
+          for (let j = 1; j < path.length; j++) line.push(path[j]);
+        } else {
+          for (let j = path.length - 2; j >= 0; j--) line.push(path[j]);
+        }
       }
     };
-    const fwd = grow([segs[s][0], segs[s][1]]);
-    const back = grow([segs[s][0]]);
+    const fwd = grow(paths[s].slice());
+    const back = grow([paths[s][0]]);
     out.push(back.reverse().concat(fwd.slice(1)));
   }
   return out;

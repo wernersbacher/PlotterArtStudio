@@ -195,8 +195,7 @@ function saveStil(st) {
   const res = results[st.id];
   if (!res) return;
   const p = state[st.id];
-  const name = (fotoName.replace(/\.[^.]*$/, '') || 'foto') + `-${st.id}` + (p.seed !== undefined ? `-${p.seed}` : '');
-  res.plot.saveSVG(`${name}.svg`, penWidth());
+  res.plot.saveSVG(photoStyleFilename(st, fotoName, p), penWidth());
 }
 
 // ---------------------------------------------------------------------------

@@ -6,10 +6,11 @@
 const PX_PER_MM = 3;
 
 class Plot {
-  constructor(width, height, margin = 15) {
+  constructor(width, height, margin = 15, metadata = '') {
     this.w = width;
     this.h = height;
     this.margin = margin;
+    this.metadata = metadata;
     this.clip = { x0: margin, y0: margin, x1: width - margin, y1: height - margin };
     this.layers = new Map();
     this.layer('schwarz', '#111111');
@@ -40,13 +41,7 @@ class Plot {
 
   // Kreisbogen von Winkel a0 bis a1 (Bogenmaß), Segmentlänge ca. 0,5 mm.
   arc(cx, cy, r, a0, a1) {
-    const n = Math.max(4, Math.ceil((Math.abs(a1 - a0) * r) / 0.5));
-    const pts = [];
-    for (let i = 0; i <= n; i++) {
-      const a = a0 + ((a1 - a0) * i) / n;
-      pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
-    }
-    this.polyline(pts);
+    this.polyline(arcPoints(cx, cy, r, a0, a1));
   }
 
   circle(cx, cy, r) {
@@ -146,6 +141,10 @@ class Plot {
     const f = (v) => +v.toFixed(2);
     let s = `<?xml version="1.0" encoding="UTF-8"?>\n`;
     s += `<svg xmlns="http://www.w3.org/2000/svg" width="${this.w}mm" height="${this.h}mm" viewBox="0 0 ${this.w} ${this.h}">\n`;
+    if (this.metadata) {
+      const escaped = this.metadata.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+      s += `<metadata>${escaped}</metadata>\n`;
+    }
     for (const l of this.layers.values()) {
       if (!l.paths.length) continue;
       const id = l.name.replace(/[^a-zA-Z0-9_-]/g, '_');
@@ -159,13 +158,27 @@ class Plot {
   }
 
   saveSVG(filename, penWidth) {
-    const blob = new Blob([this.toSVG(penWidth)], { type: 'image/svg+xml' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    downloadPlotFile(filename, new Blob([this.toSVG(penWidth)], { type: 'image/svg+xml' }));
   }
+}
+
+function downloadPlotFile(filename, blob) {
+  const link = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  link.href = url;
+  link.download = filename;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function arcPoints(cx, cy, r, a0, a1) {
+  const n = Math.max(4, Math.ceil((Math.abs(a1 - a0) * r) / 0.5));
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const a = a0 + ((a1 - a0) * i) / n;
+    pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+  }
+  return pts;
 }
 
 // Liang-Barsky: schneidet eine Strecke auf das Rechteck c zu.
