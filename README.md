@@ -11,7 +11,7 @@ The interface is available in **English and German**. The language follows your 
 ## Features
 
 ### Generative patterns
-Truchet tiles, flow fields, interference waves, text relief, moiré, screen-print halftones, an island atlas (topographic nautical chart) and circuit boards drawn from open KiCad layouts. Every pattern is seeded: press **R** to roll a new variation.
+Truchet tiles, flow fields, interference waves, text relief, moiré, screen-print halftones, an island atlas (topographic nautical chart), fuse-bead motifs (stars, hearts, mandalas, pixel sprites filled with colour gradients on a square or hexagonal pegboard) and circuit boards drawn from open KiCad layouts. Every pattern is seeded: press **R** to roll a new variation.
 
 ### Photo styles
 Load a photo (file picker or drag & drop) and turn it into plottable lines:
@@ -25,6 +25,7 @@ Load a photo (file picker or drag & drop) and turn it into plottable lines:
 - String art (nails on a circle or freely placed)
 - Growing contours
 - Edge detection (Canny)
+- Fuse beads (photo reduced to a few bead colours, one pen each)
 
 Each style comes with preprocessing (blur, brightness, contrast, gamma, posterization), optional colour separations with offset per layer, named presets and a side-by-side style comparison.
 

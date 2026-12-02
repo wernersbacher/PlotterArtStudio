@@ -347,3 +347,13 @@ a { color: var(--accent-deep); text-underline-offset: 3px; }
   .document-title { flex: 1 1 125px; }
   .document-actions { margin-left: auto; }
 }
+@media (max-width: 900px) and (max-height: 500px) {
+  .document { height: max(300px, calc(100dvh - 8px)); }
+  .inspector { max-height: max(300px, calc(100dvh - 8px)); }
+}
+@media (pointer: coarse) {
+  input[type="range"] { min-height: 30px; }
+  input[type="checkbox"] { width: 20px; height: 20px; }
+  .ctl { grid-template-columns: minmax(0, 1fr) auto 30px; }
+  .ctl > .one { min-height: 30px; }
+}

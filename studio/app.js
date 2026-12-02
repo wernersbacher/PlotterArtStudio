@@ -12,6 +12,7 @@
     { id: 'siebdruck', title: 'Siebdruck', icon: '⁙', info: 'Zwei gedrehte Raster aus spiralgefüllten Halbtonpunkten.' },
     { id: 'siebdruck-filz', title: 'Siebdruck · Filzstift', icon: '⠿', info: 'Halbtonpunkte als kleine Kreise. Für volle Punkte eignet sich das Profil „Filzstift dick (1,5)“.' },
     ISLAND_ATLAS,
+    BEAD_TOOL,
   ];
   const modes = {
     generativ: { label: 'Generativ', title: 'Muster', icon: '◩', items: generative },
@@ -28,6 +29,7 @@
     fadengrafik: ['pins', 'lines', 'gamma'],
     konturwachstum: ['threshold', 'steps', 'spacing'],
     kanten: ['smooth', 'sensitivity', 'minLen'],
+    'perlen-foto': ['count', 'colors', 'palette'],
   };
   const number = new Intl.NumberFormat(I18N.locale, { maximumFractionDigits: 2 });
   const pageDefaults = { format: 'a4', orientation: 'hoch', width: 210, height: 297, margin: 12, pen: 'cricut-f', nib: 0.4 };
