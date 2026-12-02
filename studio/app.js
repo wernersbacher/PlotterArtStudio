@@ -14,6 +14,13 @@
     foto: { label: 'Foto', title: 'Foto-Stile', icon: '▧', items: STILE },
     vintage: { label: 'Vintage', title: 'Motive', icon: '▤', items: posters.map((poster) => ({ ...poster, id: poster.file, info: poster.caption })) },
   };
+  const primaryPhotoParams = {
+    sieb: ['mode', 'spacing', 'dotMax'],
+    wellen: ['form', 'gap', 'amp'],
+    schraffur: ['gap', 'layers', 'angle'],
+    stroem: ['dMin', 'dMax', 'infl', 'petals'],
+    flaechen: ['levels', 'muster', 'gapDark', 'gapLight'],
+  };
   const number = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 2 });
   const pageDefaults = { format: 'a4', orientation: 'hoch', width: 210, height: 297, margin: 12, pen: 'cricut-f', nib: 0.4 };
   const pageKey = 'plotter-studio-page';
@@ -41,7 +48,7 @@
   let photoBase;
   let showSource = false;
   const underlays = new Set();
-  let openPreprocessing = false;
+  const openPhotoSections = new Set();
   let renderId = 0;
   let timer;
   let result;
@@ -141,7 +148,9 @@
     $('document-mode').textContent = mode.label;
     $('document-tool').textContent = tool.title;
     $('tool-title').textContent = tool.title;
+    $('tool-description').hidden = modeId === 'foto';
     $('tool-description').textContent = tool.info;
+    $('photo-preview').hidden = modeId !== 'foto' || !photo;
     if (focusedNav) [...focusedNav.children].find((item) => item.hash === focusedHash)?.focus();
   }
 
@@ -150,6 +159,7 @@
     const nextMode = Object.hasOwn(modes, requestedMode) ? requestedMode : 'generativ';
     const nextTool = modes[nextMode].items.find(({ id }) => id === requestedTool) || modes[nextMode].items[0];
     if (modeId === nextMode && tool === nextTool) return;
+    if (modeId !== nextMode) $('metrics').open = nextMode !== 'foto';
     modeId = nextMode;
     tool = nextTool;
     lastTool[modeId] = tool.id;
@@ -222,13 +232,30 @@
       }
     } else if (modeId === 'foto') {
       host.innerHTML = `
-        <section class="inspector-section">
-          <h2>Bildvorlage</h2>
+        <div class="inspector-section photo-file">
           <button type="button" id="open-image">Foto öffnen …</button>
-          <p id="file-name" class="file-name"></p>
-        </section>
+          <p id="file-name" class="file-name" role="status" hidden></p>
+        </div>
         <div id="photo-controls" hidden>
           <section class="inspector-section">
+            <div class="section-heading">
+              <h2>Stilregler</h2>
+              <button type="button" id="compare-styles">Stile vergleichen</button>
+            </div>
+            <div id="style-controls"></div>
+            <details class="photo-disclosure style-details" id="style-details">
+              <summary>Feineinstellungen</summary>
+              <p id="style-info"></p>
+              <div id="fine-controls"></div>
+            </details>
+          </section>
+          <details class="inspector-section photo-disclosure" id="preprocessing">
+            <summary>Vorverarbeitung <span id="pre-status" class="disclosure-status"></span></summary>
+            <div id="pre-toggle"></div>
+            <div id="pre-controls"></div>
+          </details>
+          <details class="inspector-section photo-disclosure" id="photo-placement">
+            <summary>Bildausschnitt</summary>
             <label class="field">Einpassen
               <select id="photo-fit">
                 <option value="cover">Zeichenfläche füllen</option>
@@ -236,20 +263,11 @@
               </select>
             </label>
             <button type="button" id="match-photo">Seitenformat ans Foto anpassen</button>
-            <label class="check"><input id="overlay" type="checkbox"> Foto einblenden</label>
-            <label class="check"><input id="source-preview" type="checkbox"> Vorverarbeitung ansehen</label>
-          </section>
-          <details class="inspector-section" id="preprocessing">
-            <summary>Vorverarbeitung</summary>
-            <div id="pre-controls"></div>
           </details>
-          <section class="inspector-section">
-            <h2>Stilparameter</h2>
-            <button type="button" id="compare-styles">Stile vergleichen …</button>
-            <div id="style-controls"></div>
-          </section>
         </div>`;
       $('open-image').addEventListener('click', openImage);
+      $('style-info').textContent = tool.info;
+      $('photo-preview').value = showSource ? 'source' : underlays.has(tool.id) ? 'overlay' : 'plot';
       $('photo-fit').value = photoFit;
       $('photo-fit').addEventListener('change', (event) => {
         photoFit = event.target.value;
@@ -258,25 +276,35 @@
       });
       $('match-photo').addEventListener('click', matchPhoto);
       $('compare-styles').addEventListener('click', compareStyles);
-      $('overlay').checked = underlays.has(tool.id);
-      $('overlay').addEventListener('change', (event) => {
-        if (event.target.checked) underlays.add(tool.id);
-        else underlays.delete(tool.id);
-        paint();
-      });
-      $('source-preview').checked = showSource;
-      $('source-preview').addEventListener('change', (event) => {
-        showSource = event.target.checked;
-        paint();
-      });
-      const details = $('preprocessing');
-      details.open = openPreprocessing;
-      details.addEventListener('toggle', () => { openPreprocessing = details.open; });
-      styleControls(VOR, $('pre-controls'), () => {
+      for (const details of host.querySelectorAll('.photo-disclosure')) {
+        details.open = openPhotoSections.has(details.id);
+        details.addEventListener('toggle', () => {
+          if (!details.isConnected) return;
+          if (details.open) openPhotoSections.add(details.id);
+          else openPhotoSections.delete(details.id);
+        });
+      }
+      const preControls = $('pre-controls');
+      styleControls(VOR, preControls, () => {
         if (styleState[tool.id].pre !== false) queueRender(40);
         else if (showSource) paint();
+      }, ({ presets, rows, reset }) => {
+        preControls.replaceChildren(...rows.values(), presets, reset);
       });
-      styleControls(tool, $('style-controls'), () => queueRender(40));
+      const updatePreStatus = () => { $('pre-status').textContent = styleState[tool.id].pre ? 'An' : 'Aus'; };
+      const styleHost = $('style-controls');
+      const primary = primaryPhotoParams[tool.id] || [];
+      styleControls(tool, styleHost, () => {
+        updatePreStatus();
+        queueRender(40);
+      }, ({ presets, rows, reset }) => {
+        const preToggle = rows.get('pre');
+        $('pre-toggle').replaceChildren(preToggle);
+        rows.delete('pre');
+        styleHost.replaceChildren(...primary.map((key) => rows.get(key)));
+        $('fine-controls').replaceChildren(...[...rows].filter(([key]) => !primary.includes(key)).map(([, row]) => row), presets, reset);
+      });
+      updatePreStatus();
       showPhotoControls();
     } else {
       host.innerHTML = `
@@ -328,7 +356,12 @@
 
   function showPhotoControls() {
     $('photo-controls').hidden = !photo;
-    $('file-name').textContent = photoError || photoName || 'Datei auswählen oder auf die Zeichenfläche ziehen.';
+    $('photo-preview').hidden = !photo;
+    const fileName = $('file-name');
+    fileName.textContent = photoError || photoName;
+    fileName.title = fileName.textContent;
+    fileName.hidden = !fileName.textContent;
+    fileName.classList.toggle('file-error', Boolean(photoError));
   }
 
   function matchPhoto() {
@@ -678,6 +711,13 @@
   $('stage').addEventListener('scroll', alignRulers);
   $('show-guides').addEventListener('change', (event) => {
     $('margin-guides').hidden = !event.target.checked;
+  });
+  $('photo-preview').addEventListener('change', (event) => {
+    const { value } = event.target;
+    showSource = value === 'source';
+    if (value === 'overlay') underlays.add(tool.id);
+    else if (!showSource) underlays.delete(tool.id);
+    paint();
   });
   $('zoom').addEventListener('change', () => {
     resizeSheet();

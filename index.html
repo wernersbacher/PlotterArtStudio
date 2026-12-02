@@ -59,7 +59,14 @@
     <main class="document" aria-label="Plotter-Vorschau">
       <div class="document-bar">
         <div class="document-title"><span id="document-mode"></span><span class="separator" aria-hidden="true">/</span><strong id="document-tool"></strong></div>
-        <label class="guides"><input id="show-guides" type="checkbox"> Randhilfen</label>
+        <div class="document-actions">
+          <select id="photo-preview" aria-label="Fotoansicht" hidden>
+            <option value="plot">Plot</option>
+            <option value="overlay">Plot mit Foto</option>
+            <option value="source">Vorverarbeitetes Foto</option>
+          </select>
+          <label class="guides"><input id="show-guides" type="checkbox"> Randhilfen</label>
+        </div>
       </div>
       <div class="ruler-corner" aria-hidden="true">mm</div>
       <div id="ruler-x" class="ruler ruler-x" aria-hidden="true"></div>
@@ -94,11 +101,11 @@
         <p id="tool-description"></p>
       </div>
       <div id="tool-controls"></div>
-      <section id="metrics" class="inspector-section" hidden>
-        <h2>Plot-Daten</h2>
+      <details id="metrics" class="inspector-section" open hidden>
+        <summary>Plot-Daten</summary>
         <dl id="plot-stats" class="plot-stats"></dl>
         <ul id="plot-colors" class="plot-colors"></ul>
-      </section>
+      </details>
     </aside>
   </div>
   <input id="image-file" type="file" accept="image/*" hidden>

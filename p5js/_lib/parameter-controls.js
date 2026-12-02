@@ -37,7 +37,7 @@ function savePresets(all) {
 function createParameterControls(state, writeUrl, rangeEvent = 'input') {
   const selectedPreset = {};
 
-  function buildPresetBar(sec, el, onChange) {
+  function buildPresetBar(sec, onChange, rebuild) {
     const bar = document.createElement('div');
     bar.className = 'presets';
     const presets = loadPresets()[sec.id] || {};
@@ -61,7 +61,7 @@ function createParameterControls(state, writeUrl, rangeEvent = 'input') {
         writeUrl();
         onChange(null);
       }
-      buildControls(sec, el, onChange);
+      rebuild();
     });
 
     bar.querySelector('.p-save').addEventListener('click', () => {
@@ -73,7 +73,7 @@ function createParameterControls(state, writeUrl, rangeEvent = 'input') {
       Object.defineProperty(all[sec.id], name, { value: { ...state[sec.id] }, enumerable: true, configurable: true, writable: true });
       savePresets(all);
       selectedPreset[sec.id] = name;
-      buildControls(sec, el, onChange);
+      rebuild();
     });
 
     bar.querySelector('.p-del').addEventListener('click', () => {
@@ -83,14 +83,15 @@ function createParameterControls(state, writeUrl, rangeEvent = 'input') {
       if (all[sec.id]) delete all[sec.id][name];
       savePresets(all);
       selectedPreset[sec.id] = undefined;
-      buildControls(sec, el, onChange);
+      rebuild();
     });
     return bar;
   }
 
-  function buildControls(sec, el, onChange) {
-    el.innerHTML = '';
-    el.appendChild(buildPresetBar(sec, el, onChange));
+  function buildControls(sec, el, onChange, layout) {
+    const rebuild = () => buildControls(sec, el, onChange, layout);
+    const presets = buildPresetBar(sec, onChange, rebuild);
+    const rows = new Map();
     const conditional = [];
     const refresh = () => {
       for (const [r, d] of conditional) r.style.display = d.showIf(state[sec.id]) ? '' : 'none';
@@ -165,7 +166,7 @@ function createParameterControls(state, writeUrl, rangeEvent = 'input') {
       row.appendChild(one);
       mark();
       if (def.showIf) conditional.push([row, def]);
-      el.appendChild(row);
+      rows.set(def.key, row);
     }
     refresh();
     const reset = document.createElement('button');
@@ -176,10 +177,11 @@ function createParameterControls(state, writeUrl, rangeEvent = 'input') {
       for (const def of sec.params) state[sec.id][def.key] = def.value;
       selectedPreset[sec.id] = undefined;
       writeUrl();
-      buildControls(sec, el, onChange);
+      rebuild();
       onChange(null);
     });
-    el.appendChild(reset);
+    if (layout) layout({ presets, rows, reset });
+    else el.replaceChildren(presets, ...rows.values(), reset);
   }
 
   return buildControls;
